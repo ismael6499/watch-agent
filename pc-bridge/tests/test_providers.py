@@ -23,6 +23,20 @@ def test_clean_user_prompt_extracts_user_request() -> None:
     )
     assert clean_user_prompt_content(raw) == "Fix the Gradle build"
 
+    handoff = (
+        "<USER_REQUEST>\nContext from Antigravity Desktop session 'Demo':\n"
+        "ASSISTANT: Done\n\nFollow-up request from user:\nRun tests\n</USER_REQUEST>"
+    )
+    assert clean_user_prompt_content(handoff) == "Run tests"
+
+
+def test_pending_session_id_alias_resolves() -> None:
+    cfg = BridgeConfig(api_token="test-token")
+    provider = AntigravityProvider(cfg)
+    provider._id_aliases["pending-123"] = "real-uuid-456"
+    assert provider.resolve_session_id("pending-123") == "real-uuid-456"
+    assert provider.resolve_session_id("real-uuid-456") == "real-uuid-456"
+
 
 def test_parse_transcript_jsonl_handles_truncation(tmp_path: Path) -> None:
     short_file = tmp_path / "transcript.jsonl"

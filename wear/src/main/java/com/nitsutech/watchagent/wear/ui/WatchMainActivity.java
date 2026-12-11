@@ -71,6 +71,8 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private Screen currentScreen = Screen.HOME;
     private PickerMode activePickerMode = PickerMode.PRESETS;
     private boolean composeForExistingSession = false;
+    private boolean digestExpanded = false;
+    private volatile boolean isSendingPrompt = false;
 
     private String selectedProviderId = "antigravity";
     private String selectedWorkspaceId = "";
@@ -100,6 +102,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private TextView tvSessionTitle;
     private TextView tvSessionStatus;
     private Button btnSessionCancel;
+    private Button btnToggleDigest;
     private LinearLayout cardDigest;
     private TextView tvDigestSummary;
     private LinearLayout digestQuickRepliesContainer;
@@ -107,6 +110,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
     private TextView tvComposeTitle;
     private EditText etComposePrompt;
+    private Button btnComposeSend;
 
     private TextView tvWatchMuteLabel;
     private Button btnToggleWatchNotifs;
@@ -192,6 +196,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         tvSessionTitle = findViewById(R.id.tvSessionTitle);
         tvSessionStatus = findViewById(R.id.tvSessionStatus);
         btnSessionCancel = findViewById(R.id.btnSessionCancel);
+        btnToggleDigest = findViewById(R.id.btnToggleDigest);
         cardDigest = findViewById(R.id.cardDigest);
         tvDigestSummary = findViewById(R.id.tvDigestSummary);
         digestQuickRepliesContainer = findViewById(R.id.digestQuickRepliesContainer);
@@ -199,6 +204,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
         tvComposeTitle = findViewById(R.id.tvComposeTitle);
         etComposePrompt = findViewById(R.id.etComposePrompt);
+        btnComposeSend = findViewById(R.id.btnComposeSend);
 
         tvWatchMuteLabel = findViewById(R.id.tvWatchMuteLabel);
         btnToggleWatchNotifs = findViewById(R.id.btnToggleWatchNotifs);
@@ -301,9 +307,14 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         });
         findViewById(R.id.btnSessionRefresh).setOnClickListener(v -> loadSessionMessages(currentSessionId, true));
         btnSessionCancel.setOnClickListener(v -> cancelCurrentSession());
+        btnToggleDigest.setOnClickListener(v -> {
+            digestExpanded = !digestExpanded;
+            cardDigest.setVisibility(digestExpanded ? View.VISIBLE : View.GONE);
+            btnToggleDigest.setText(digestExpanded ? R.string.btn_hide_digest : R.string.btn_show_digest);
+        });
 
         findViewById(R.id.btnComposeVoice).setOnClickListener(v -> launchVoiceInput());
-        findViewById(R.id.btnComposeSend).setOnClickListener(v -> submitComposedPrompt());
+        btnComposeSend.setOnClickListener(v -> submitComposedPrompt());
 
         btnToggleWatchNotifs.setOnClickListener(v -> {
             config.watchNotificationsEnabled = !config.watchNotificationsEnabled;
@@ -635,6 +646,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
     private void openSession(String sessionId) {
         currentSessionId = sessionId;
+        digestExpanded = false;
         showScreen(Screen.SESSION_DETAIL, true);
         loadSessionMessages(sessionId, true);
     }
@@ -680,18 +692,20 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         }
 
         turnsContainer.removeAllViews();
+        btnToggleDigest.setVisibility(View.GONE);
         cardDigest.setVisibility(View.GONE);
         digestQuickRepliesContainer.removeAllViews();
 
         JSONArray msgs = data.optJSONArray("messages");
         if (msgs == null) return;
 
+        boolean hasDigest = false;
         for (int i = msgs.length() - 1; i >= 0; i--) {
             JSONObject turn = msgs.optJSONObject(i);
             if (turn == null) continue;
             JSONObject digest = turn.optJSONObject("digest");
-            if (digest != null && cardDigest.getVisibility() == View.GONE) {
-                renderDigestCard(digest);
+            if (digest != null && !hasDigest) {
+                hasDigest = renderDigestCard(digest);
             }
 
             String role = turn.optString("role", "assistant");
@@ -724,10 +738,12 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         }
     }
 
-    private void renderDigestCard(JSONObject digest) {
+    private boolean renderDigestCard(JSONObject digest) {
         String summary = digest.optString("summary", "");
-        if (summary.isEmpty()) return;
-        cardDigest.setVisibility(View.VISIBLE);
+        if (summary.isEmpty()) return false;
+        btnToggleDigest.setVisibility(View.VISIBLE);
+        btnToggleDigest.setText(digestExpanded ? R.string.btn_hide_digest : R.string.btn_show_digest);
+        cardDigest.setVisibility(digestExpanded ? View.VISIBLE : View.GONE);
         StringBuilder sb = new StringBuilder(summary);
         JSONArray bullets = digest.optJSONArray("bullets");
         if (bullets != null) {
@@ -762,6 +778,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
                 digestQuickRepliesContainer.addView(chip);
             }
         }
+        return true;
     }
 
     private void openCompose(boolean forExistingSession) {
@@ -789,7 +806,12 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     }
 
     private void sendPromptText(String promptText, boolean toExistingSession) {
-        Toast.makeText(this, R.string.sending_prompt, Toast.LENGTH_SHORT).show();
+        if (isSendingPrompt) return;
+        isSendingPrompt = true;
+        if (btnComposeSend != null) {
+            btnComposeSend.setEnabled(false);
+            btnComposeSend.setText(R.string.sending_prompt);
+        }
         executor.execute(() -> {
             try {
                 JSONObject payload = new JSONObject();
@@ -809,20 +831,69 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
                 WatchTransport.RpcResult res = transport.call(this, config, action, payload);
                 JSONObject session = (JSONObject) res.data;
                 String sid = session.optString("id", currentSessionId);
+                String title = session.optString("title", promptText);
                 runOnUiThread(() -> {
+                    isSendingPrompt = false;
+                    if (btnComposeSend != null) {
+                        btnComposeSend.setEnabled(true);
+                        btnComposeSend.setText(R.string.btn_send);
+                    }
                     updateTransportBadge(res.mode);
                     Toast.makeText(this, R.string.msg_prompt_sent, Toast.LENGTH_SHORT).show();
                     backStack.clear();
                     backStack.push(Screen.HOME);
                     currentSessionId = sid;
+                    digestExpanded = false;
+                    tvSessionTitle.setText(title);
+                    tvSessionStatus.setText(R.string.status_running);
+                    tvSessionStatus.setTextColor(statusColor("running"));
+                    btnToggleDigest.setVisibility(View.GONE);
+                    cardDigest.setVisibility(View.GONE);
+                    turnsContainer.removeAllViews();
+                    addTurnCard("user", promptText);
                     showScreen(Screen.SESSION_DETAIL, false);
+                    screenSession.scrollTo(0, 0);
                     loadSessionMessages(sid, false);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(
-                        this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    isSendingPrompt = false;
+                    if (btnComposeSend != null) {
+                        btnComposeSend.setEnabled(true);
+                        btnComposeSend.setText(R.string.btn_send);
+                    }
+                    Toast.makeText(
+                            this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
+                });
             }
         });
+    }
+
+    private void addTurnCard(String role, String text) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource("user".equals(role) ? R.drawable.bg_card_user : R.drawable.bg_pill_card);
+        int pad = dp(11);
+        card.setPadding(pad, pad, pad, pad);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        card.setLayoutParams(lp);
+
+        TextView tvRole = new TextView(this);
+        tvRole.setText("user".equals(role) ? R.string.role_you : R.string.role_agent);
+        tvRole.setTextColor(ContextCompat.getColor(
+                this, "user".equals(role) ? R.color.accent_cyan : R.color.accent_green));
+        tvRole.setTextSize(11f);
+
+        TextView tvBody = new TextView(this);
+        tvBody.setText(text);
+        tvBody.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        tvBody.setTextSize(12f);
+
+        card.addView(tvRole);
+        card.addView(tvBody);
+        turnsContainer.addView(card);
     }
 
     private void cancelCurrentSession() {

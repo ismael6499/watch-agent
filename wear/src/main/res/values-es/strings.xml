@@ -34,6 +34,8 @@
     <string name="section_select_workspace">Elegir Proyecto</string>
     <string name="section_select_preset">Presets Rápidos</string>
     <string name="section_digest">Resumen Reloj</string>
+    <string name="btn_show_digest">Ver resumen</string>
+    <string name="btn_hide_digest">Ocultar resumen</string>
     <string name="section_turns">Conversación</string>
     <string name="role_you">Vos</string>
     <string name="role_agent">Agente</string>

@@ -102,11 +102,15 @@ def clean_user_prompt_content(content: str) -> str:
     if not content:
         return ""
     match = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", content, flags=re.S)
-    if match:
-        return match.group(1).strip()
-    stripped = re.sub(r"<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>", "", content, flags=re.S)
-    stripped = re.sub(r"<USER_SETTINGS_CHANGE>.*?</USER_SETTINGS_CHANGE>", "", stripped, flags=re.S)
-    return stripped.strip()
+    text = match.group(1).strip() if match else content
+    if not match:
+        text = re.sub(r"<ADDITIONAL_METADATA>.*?</ADDITIONAL_METADATA>", "", text, flags=re.S)
+        text = re.sub(r"<USER_SETTINGS_CHANGE>.*?</USER_SETTINGS_CHANGE>", "", text, flags=re.S)
+    if text.startswith("Context from Antigravity Desktop session "):
+        followup_marker = "\n\nFollow-up request from user:\n"
+        if followup_marker in text:
+            text = text.split(followup_marker, 1)[1]
+    return text.strip()
 
 
 def parse_transcript_jsonl(
@@ -190,6 +194,7 @@ class AntigravityProvider(HarnessProvider):
         self._desktop_dir = self._gemini_dir / "antigravity"
         self._cli_dir = self._gemini_dir / "antigravity-cli"
         self._active_runs: dict[str, _ActiveCliRun] = {}
+        self._id_aliases: dict[str, str] = {}
         self._cli_sessions_meta: dict[str, SessionInfo] = {}
         self._desktop_poll_tasks: dict[str, asyncio.Task[None]] = {}
         self._cached_models: list[str] = [
@@ -439,7 +444,16 @@ class AntigravityProvider(HarnessProvider):
         sessions.sort(key=lambda s: s.updated_at or s.created_at, reverse=True)
         return sessions[:limit]
 
+    def resolve_session_id(self, session_id: str) -> str:
+        seen: set[str] = set()
+        cur = session_id
+        while cur in self._id_aliases and cur not in seen:
+            seen.add(cur)
+            cur = self._id_aliases[cur]
+        return cur
+
     async def get_session(self, session_id: str) -> SessionInfo:
+        session_id = self.resolve_session_id(session_id)
         if run := self._active_runs.get(session_id):
             return SessionInfo(
                 id=session_id,
@@ -484,6 +498,7 @@ class AntigravityProvider(HarnessProvider):
     async def get_messages(
         self, session_id: str, limit: int = 20
     ) -> SessionMessagesResponse:
+        session_id = self.resolve_session_id(session_id)
         session = await self.get_session(session_id)
         t_path, tf_path = self._find_transcript_paths(session_id)
         turns: list[MessageTurn] = []
@@ -559,6 +574,7 @@ class AntigravityProvider(HarnessProvider):
         model: str | None = None,
         handoff_if_needed: bool = True,
     ) -> SessionInfo:
+        session_id = self.resolve_session_id(session_id)
         session = await self.get_session(session_id)
         effective_mode = mode or session.mode or self._config.default_mode or "auto"
         effective_model = model or session.model or None
@@ -595,6 +611,7 @@ class AntigravityProvider(HarnessProvider):
         )
 
     async def cancel_session(self, session_id: str) -> bool:
+        session_id = self.resolve_session_id(session_id)
         run = self._active_runs.get(session_id)
         if run is None or run.process is None or run.status != "running":
             return False
@@ -693,7 +710,7 @@ class AntigravityProvider(HarnessProvider):
 
         if not resume_id:
             try:
-                await asyncio.wait_for(init_ready.wait(), timeout=4.0)
+                await asyncio.wait_for(init_ready.wait(), timeout=1.0)
             except asyncio.TimeoutError:
                 pass
 
@@ -740,6 +757,10 @@ class AntigravityProvider(HarnessProvider):
                     self._active_runs.pop(old_id, None)
                     run.session_id = str(real_id)
                     self._active_runs[run.session_id] = run
+                    self._id_aliases[old_id] = run.session_id
+                    if old_meta := self._cli_sessions_meta.pop(old_id, None):
+                        old_meta.id = run.session_id
+                        self._cli_sessions_meta[run.session_id] = old_meta
                 if ev_type == "init":
                     init_ready.set()
                 elif ev_type == "step_update":

@@ -34,6 +34,8 @@
     <string name="section_select_workspace">Select Workspace</string>
     <string name="section_select_preset">Quick Presets</string>
     <string name="section_digest">Watch Digest</string>
+    <string name="btn_show_digest">Show Digest</string>
+    <string name="btn_hide_digest">Hide Digest</string>
     <string name="section_turns">Conversation</string>
     <string name="role_you">You</string>
     <string name="role_agent">Agent</string>

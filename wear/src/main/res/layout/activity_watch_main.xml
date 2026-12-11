@@ -161,7 +161,7 @@
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:paddingStart="26dp"
-        android:paddingTop="32dp"
+        android:paddingTop="40dp"
         android:paddingEnd="26dp"
         android:paddingBottom="48dp"
         android:visibility="gone">
@@ -199,7 +199,7 @@
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:paddingStart="24dp"
-        android:paddingTop="32dp"
+        android:paddingTop="40dp"
         android:paddingEnd="24dp"
         android:paddingBottom="48dp"
         android:visibility="gone">
@@ -277,7 +277,17 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- LangGraph Digest Card -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnToggleDigest"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="6dp"
+                android:text="@string/btn_show_digest"
+                android:textColor="@color/accent_cyan"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <!-- LangGraph Digest Card (collapsed by default) -->
             <LinearLayout
                 android:id="@+id/cardDigest"
                 android:layout_width="match_parent"
@@ -338,7 +348,7 @@
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:paddingStart="26dp"
-        android:paddingTop="32dp"
+        android:paddingTop="40dp"
         android:paddingEnd="26dp"
         android:paddingBottom="48dp"
         android:visibility="gone">
@@ -398,7 +408,7 @@
         android:focusable="true"
         android:focusableInTouchMode="true"
         android:paddingStart="26dp"
-        android:paddingTop="32dp"
+        android:paddingTop="40dp"
         android:paddingEnd="26dp"
         android:paddingBottom="48dp"
         android:visibility="gone">

@@ -58,8 +58,8 @@ public class WatchTransport {
     private static final Map<String, CompletableFuture<JSONObject>> PENDING_RPCS = new ConcurrentHashMap<>();
 
     private final OkHttpClient directClient = new OkHttpClient.Builder()
-            .connectTimeout(5, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
             .build();
 
     public static void completeRpcFromPhone(String rawJson) {
@@ -112,7 +112,7 @@ public class WatchTransport {
         try {
             byte[] bytes = req.toString().getBytes(StandardCharsets.UTF_8);
             Tasks.await(Wearable.getMessageClient(context).sendMessage(nodeId, PATH_RPC_REQUEST, bytes), 5, TimeUnit.SECONDS);
-            return future.get(15, TimeUnit.SECONDS);
+            return future.get(25, TimeUnit.SECONDS);
         } finally {
             PENDING_RPCS.remove(reqId);
         }
