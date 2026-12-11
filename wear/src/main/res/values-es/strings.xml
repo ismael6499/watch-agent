@@ -18,11 +18,11 @@
     <string name="btn_back">Atrás</string>
 
     <string name="label_provider_chip">Harness: %1$s</string>
-    <string name="label_workspace_all">Todos los proyectos</string>
+    <string name="label_workspace_all">Proy: Todos</string>
     <string name="label_workspace_chip">Proy: %1$s</string>
-    <string name="label_mode_auto">Modo: AUTO</string>
-    <string name="label_mode_plan">Modo: PLAN</string>
-    <string name="label_mode_accept">Modo: EDITS</string>
+    <string name="label_mode_auto">AUTO</string>
+    <string name="label_mode_plan">PLAN</string>
+    <string name="label_mode_accept">EDITS</string>
 
     <string name="section_sessions">Sesiones</string>
     <string name="empty_sessions">Sin sesiones. Tocá Actualizar o configurá PC Bridge desde tu celular.</string>

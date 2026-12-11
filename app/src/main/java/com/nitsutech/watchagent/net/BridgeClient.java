@@ -59,14 +59,35 @@ public class BridgeClient {
             socket.setBroadcast(true);
             socket.setSoTimeout(timeoutMs);
             byte[] sendData = DISCOVERY_MAGIC.getBytes(StandardCharsets.UTF_8);
-            InetAddress broadcast = InetAddress.getByName("255.255.255.255");
-            DatagramPacket sendPacket = new DatagramPacket(
-                    sendData,
-                    sendData.length,
-                    broadcast,
-                    WatchAgentConfig.DISCOVERY_PORT
-            );
-            socket.send(sendPacket);
+
+            java.util.Set<InetAddress> targets = new java.util.LinkedHashSet<>();
+            java.util.Enumeration<java.net.NetworkInterface> ifaces = java.net.NetworkInterface.getNetworkInterfaces();
+            while (ifaces != null && ifaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = ifaces.nextElement();
+                if (!iface.isUp() || iface.isLoopback()) {
+                    continue;
+                }
+                for (java.net.InterfaceAddress ia : iface.getInterfaceAddresses()) {
+                    InetAddress bcast = ia.getBroadcast();
+                    if (bcast != null) {
+                        targets.add(bcast);
+                    }
+                }
+            }
+            targets.add(InetAddress.getByName("255.255.255.255"));
+
+            for (InetAddress target : targets) {
+                try {
+                    DatagramPacket sendPacket = new DatagramPacket(
+                            sendData,
+                            sendData.length,
+                            target,
+                            WatchAgentConfig.DISCOVERY_PORT
+                    );
+                    socket.send(sendPacket);
+                } catch (IOException ignored) {
+                }
+            }
 
             byte[] recvBuf = new byte[2048];
             DatagramPacket recvPacket = new DatagramPacket(recvBuf, recvBuf.length);

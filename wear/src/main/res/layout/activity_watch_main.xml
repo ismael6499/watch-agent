@@ -12,10 +12,10 @@
         android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="40dp">
+        android:paddingStart="26dp"
+        android:paddingTop="38dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="52dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -28,7 +28,7 @@
                 android:gravity="center"
                 android:text="@string/app_name"
                 android:textColor="@color/text_primary"
-                android:textSize="15sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -36,71 +36,71 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="10dp"
                 android:gravity="center"
                 android:text="@string/transport_phone_relay"
                 android:textColor="@color/accent_cyan"
                 android:textSize="11sp" />
 
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnNewPrompt"
+                style="@style/WearPillCyan"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="6dp"
+                android:text="@string/btn_new_prompt" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="6dp"
                 android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnNewPrompt"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="@color/accent_cyan"
-                    android:text="@string/btn_new_prompt"
-                    android:textAllCaps="false"
-                    android:textColor="@color/oled_black"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnOpenPresets"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
-                    android:text="@string/btn_presets"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:text="@string/btn_presets" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnOpenAlerts"
+                    style="@style/WearPillCard"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/btn_alerts" />
             </LinearLayout>
 
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnProviderChip"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="6dp"
+                android:text="@string/label_provider_chip"
+                android:textSize="11sp" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
+                android:layout_marginBottom="10dp"
                 android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnProviderChip"
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnWorkspaceChip"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="@string/label_provider_chip"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
+                    android:text="@string/label_workspace_all"
+                    android:textColor="@color/text_secondary"
                     android:textSize="11sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnModeChip"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/label_mode_auto"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_green"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -109,37 +109,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:orientation="horizontal">
-
-                <Button
-                    android:id="@+id/btnWorkspaceChip"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="4dp"
-                    android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="@string/label_workspace_all"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <Button
-                    android:id="@+id/btnOpenAlerts"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:backgroundTint="@color/oled_card"
-                    android:text="@string/btn_alerts"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -152,16 +121,14 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnRefreshSessions"
+                    style="@style/WearPillCard"
                     android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:backgroundTint="@color/oled_card"
-                    android:minWidth="0dp"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
+                    android:minHeight="32dp"
+                    android:paddingTop="5dp"
+                    android:paddingBottom="5dp"
                     android:text="@string/btn_refresh"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_cyan"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -171,10 +138,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:padding="12dp"
+                android:padding="10dp"
                 android:text="@string/empty_sessions"
                 android:textColor="@color/text_secondary"
-                android:textSize="12sp"
+                android:textSize="11sp"
                 android:visibility="gone" />
 
             <LinearLayout
@@ -193,10 +160,10 @@
         android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="40dp"
+        android:paddingStart="26dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="48dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -208,11 +175,11 @@
                 android:id="@+id/tvPickerTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="10dp"
                 android:gravity="center"
                 android:text="@string/section_select_preset"
                 android:textColor="@color/accent_cyan"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -231,10 +198,10 @@
         android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:paddingStart="18dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="42dp"
+        android:paddingStart="24dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="48dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -249,7 +216,7 @@
                 android:gravity="center"
                 android:maxLines="2"
                 android:textColor="@color/text_primary"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -266,61 +233,46 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="6dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnReplyPrompt"
+                    style="@style/WearPillCyan"
                     android:layout_width="0dp"
-                    android:layout_height="38dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/accent_cyan"
-                    android:text="@string/btn_reply"
-                    android:textAllCaps="false"
-                    android:textColor="@color/oled_black"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:text="@string/btn_reply" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnSessionPresets"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="38dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
-                    android:text="@string/btn_presets"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp" />
+                    android:text="@string/btn_presets" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="10dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnSessionRefresh"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="34dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/btn_refresh"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_primary"
                     android:textSize="11sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnSessionCancel"
+                    style="@style/WearPillRed"
                     android:layout_width="0dp"
-                    android:layout_height="34dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/accent_red"
                     android:text="@string/btn_cancel_run"
-                    android:textAllCaps="false"
-                    android:textColor="@color/oled_black"
                     android:textSize="11sp"
                     android:visibility="gone" />
             </LinearLayout>
@@ -331,9 +283,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:background="@color/oled_card_digest"
+                android:background="@drawable/bg_card_digest"
                 android:orientation="vertical"
-                android:padding="10dp"
+                android:padding="12dp"
                 android:visibility="gone">
 
                 <TextView
@@ -385,10 +337,10 @@
         android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:paddingStart="20dp"
-        android:paddingTop="24dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="40dp"
+        android:paddingStart="26dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="48dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -404,46 +356,36 @@
                 android:gravity="center"
                 android:text="@string/btn_new_prompt"
                 android:textColor="@color/accent_cyan"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnComposeVoice"
+                style="@style/WearPillCyan"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
                 android:layout_marginBottom="8dp"
-                android:backgroundTint="@color/accent_cyan"
-                android:text="@string/btn_voice_prompt"
-                android:textAllCaps="false"
-                android:textColor="@color/oled_black"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="@string/btn_voice_prompt" />
 
             <EditText
                 android:id="@+id/etComposePrompt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/oled_card"
+                android:background="@drawable/bg_pill_card"
                 android:gravity="top|start"
                 android:hint="@string/prompt_hint"
                 android:inputType="textCapSentences|textMultiLine"
                 android:minLines="3"
-                android:padding="10dp"
+                android:padding="12dp"
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_secondary"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnComposeSend"
+                style="@style/WearPillGreen"
                 android:layout_width="match_parent"
-                android:layout_height="40dp"
                 android:layout_marginTop="10dp"
-                android:backgroundTint="@color/accent_green"
-                android:text="@string/btn_send"
-                android:textAllCaps="false"
-                android:textColor="@color/oled_black"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="@string/btn_send" />
         </LinearLayout>
     </ScrollView>
 
@@ -455,10 +397,10 @@
         android:clipToPadding="false"
         android:focusable="true"
         android:focusableInTouchMode="true"
-        android:paddingStart="20dp"
-        android:paddingTop="22dp"
-        android:paddingEnd="20dp"
-        android:paddingBottom="40dp"
+        android:paddingStart="26dp"
+        android:paddingTop="32dp"
+        android:paddingEnd="26dp"
+        android:paddingBottom="48dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -473,7 +415,7 @@
                 android:gravity="center"
                 android:text="@string/section_alerts_watch"
                 android:textColor="@color/accent_cyan"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -484,100 +426,72 @@
                 android:gravity="center"
                 android:text="@string/mute_active"
                 android:textColor="@color/accent_green"
-                android:textSize="12sp" />
+                android:textSize="11sp" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnToggleWatchNotifs"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="4dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/label_notifs_on"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:layout_marginBottom="5dp"
+                android:text="@string/label_notifs_on" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnToggleWatchVib"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="4dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/label_vib_on"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:layout_marginBottom="5dp"
+                android:text="@string/label_vib_on" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCycleTimeout"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="4dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/timeout_label"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:layout_marginBottom="5dp"
+                android:text="@string/timeout_label" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCycleVibPattern"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="4dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/vib_pattern_label"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:layout_marginBottom="5dp"
+                android:text="@string/vib_pattern_label" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnCycleEventFilter"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:layout_marginBottom="4dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/events_label"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:layout_marginBottom="5dp"
+                android:text="@string/events_label" />
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnToggleDirectWifi"
+                style="@style/WearPillCard"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
                 android:layout_marginBottom="8dp"
-                android:backgroundTint="@color/oled_card"
-                android:text="@string/label_direct_wifi_on"
-                android:textAllCaps="false"
-                android:textColor="@color/text_primary"
-                android:textSize="12sp" />
+                android:text="@string/label_direct_wifi_on" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
+                android:layout_marginBottom="5dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWatchMute15"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/mute_15m"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWatchMute30"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/mute_30m"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -585,43 +499,34 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="4dp"
+                android:layout_marginBottom="6dp"
                 android:orientation="horizontal">
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWatchMute1h"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="4dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/mute_1h"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_amber"
                     android:textSize="11sp" />
 
-                <Button
+                <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnWatchMuteForever"
+                    style="@style/WearPillCard"
                     android:layout_width="0dp"
-                    android:layout_height="36dp"
                     android:layout_weight="1"
-                    android:backgroundTint="@color/oled_card"
                     android:text="@string/mute_forever"
-                    android:textAllCaps="false"
                     android:textColor="@color/accent_red"
                     android:textSize="11sp" />
             </LinearLayout>
 
-            <Button
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnWatchUnmute"
+                style="@style/WearPillGreen"
                 android:layout_width="match_parent"
-                android:layout_height="38dp"
-                android:backgroundTint="@color/accent_green"
-                android:text="@string/mute_unmute"
-                android:textAllCaps="false"
-                android:textColor="@color/oled_black"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:text="@string/mute_unmute" />
         </LinearLayout>
     </ScrollView>
 </FrameLayout>

@@ -7,7 +7,7 @@
     <string name="transport_offline">Offline</string>
 
     <string name="btn_new_prompt">New Prompt</string>
-    <string name="btn_presets">Quick Presets</string>
+    <string name="btn_presets">Presets</string>
     <string name="btn_alerts">Alerts</string>
     <string name="btn_refresh">Refresh</string>
     <string name="btn_reply">Reply</string>
@@ -18,11 +18,11 @@
     <string name="btn_back">Back</string>
 
     <string name="label_provider_chip">Harness: %1$s</string>
-    <string name="label_workspace_all">All Workspaces</string>
+    <string name="label_workspace_all">WS: All</string>
     <string name="label_workspace_chip">WS: %1$s</string>
-    <string name="label_mode_auto">Mode: AUTO</string>
-    <string name="label_mode_plan">Mode: PLAN</string>
-    <string name="label_mode_accept">Mode: EDITS</string>
+    <string name="label_mode_auto">AUTO</string>
+    <string name="label_mode_plan">PLAN</string>
+    <string name="label_mode_accept">EDITS</string>
 
     <string name="section_sessions">Sessions</string>
     <string name="empty_sessions">No sessions loaded. Tap Refresh or configure PC Bridge on your phone.</string>

@@ -68,11 +68,13 @@ function buildVirtualDomSummary(xmlContent) {
     const idMatch = attrs.match(/android:id="@\+id\/([^"]+)"/);
     const textMatch = attrs.match(/android:text="([^"]+)"/);
     const hintMatch = attrs.match(/android:hint="([^"]+)"/);
+    const heightMatch = attrs.match(/android:layout_height="([^"]+)"/);
     tags.push({
       tag,
       id: idMatch ? idMatch[1] : null,
       text: textMatch ? textMatch[1] : null,
       hint: hintMatch ? hintMatch[1] : null,
+      height: heightMatch ? heightMatch[1] : null,
     });
   }
   return tags;
@@ -94,6 +96,9 @@ function auditLayoutsModule(moduleName, expectedIds) {
       }
       if (node.hint && !node.hint.startsWith('@string/')) {
         errors.push(`[${moduleName}/${file}] Hardcoded android:hint="${node.hint}" on <${node.tag}>`);
+      }
+      if (moduleName === 'wear' && /Button$/.test(node.tag) && node.height && /^\d+dp$/.test(node.height)) {
+        errors.push(`[${moduleName}/${file}] Fixed button height "${node.height}" on <${node.tag}> (${node.id}) risks clipping on circular screens`);
       }
     }
   }

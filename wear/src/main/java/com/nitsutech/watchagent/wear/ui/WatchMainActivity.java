@@ -209,25 +209,38 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnToggleDirectWifi = findViewById(R.id.btnToggleDirectWifi);
     }
 
-    private void setupRotaryScroll() {
-        View.OnGenericMotionListener rotaryListener = (v, event) -> {
-            if (event.getAction() == MotionEvent.ACTION_SCROLL
-                    && event.isFromSource(InputDeviceCompat.SOURCE_ROTARY_ENCODER)) {
-                float delta = -event.getAxisValue(MotionEventCompat.AXIS_SCROLL)
-                        * ViewConfigurationCompat.getScaledVerticalScrollFactor(
-                                android.view.ViewConfiguration.get(this), this);
-                if (v instanceof ScrollView) {
-                    ((ScrollView) v).smoothScrollBy(0, Math.round(delta));
-                    return true;
-                }
+    private ScrollView getActiveScrollView() {
+        if (currentScreen == Screen.PICKER) return screenPicker;
+        if (currentScreen == Screen.SESSION_DETAIL) return screenSession;
+        if (currentScreen == Screen.COMPOSE) return screenCompose;
+        if (currentScreen == Screen.ALERTS) return screenAlerts;
+        return screenHome;
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+        if (ev != null
+                && ev.getAction() == MotionEvent.ACTION_SCROLL
+                && ev.isFromSource(InputDeviceCompat.SOURCE_ROTARY_ENCODER)) {
+            float axis = -ev.getAxisValue(MotionEventCompat.AXIS_SCROLL);
+            float factor = ViewConfigurationCompat.getScaledVerticalScrollFactor(
+                    android.view.ViewConfiguration.get(this), this);
+            float step = Math.max(factor, dp(42));
+            ScrollView target = getActiveScrollView();
+            if (target != null) {
+                target.scrollBy(0, Math.round(axis * step));
+                return true;
             }
-            return false;
-        };
-        screenHome.setOnGenericMotionListener(rotaryListener);
-        screenPicker.setOnGenericMotionListener(rotaryListener);
-        screenSession.setOnGenericMotionListener(rotaryListener);
-        screenCompose.setOnGenericMotionListener(rotaryListener);
-        screenAlerts.setOnGenericMotionListener(rotaryListener);
+        }
+        return super.dispatchGenericMotionEvent(ev);
+    }
+
+    private void setupRotaryScroll() {
+        screenHome.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        screenPicker.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        screenSession.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        screenCompose.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+        screenAlerts.setDescendantFocusability(android.view.ViewGroup.FOCUS_BEFORE_DESCENDANTS);
     }
 
     private void setupBackStack() {
@@ -517,8 +530,8 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackgroundColor(ContextCompat.getColor(this, R.color.oled_card));
-            int pad = dp(10);
+            card.setBackgroundResource(R.drawable.bg_pill_card);
+            int pad = dp(11);
             card.setPadding(pad, pad, pad, pad);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -603,12 +616,15 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     }
 
     private void addPickerButton(String label, View.OnClickListener listener) {
-        Button btn = new Button(this);
+        androidx.appcompat.widget.AppCompatButton btn = new androidx.appcompat.widget.AppCompatButton(this);
         btn.setText(label);
         btn.setAllCaps(false);
         btn.setTextSize(12f);
         btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        btn.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.oled_card));
+        btn.setBackgroundResource(R.drawable.bg_pill_card);
+        btn.setStateListAnimator(null);
+        btn.setPadding(dp(12), dp(9), dp(12), dp(9));
+        btn.setMinHeight(dp(38));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(6);
@@ -683,9 +699,8 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
-            card.setBackgroundColor(ContextCompat.getColor(
-                    this, "user".equals(role) ? R.color.oled_card_user : R.color.oled_card));
-            int pad = dp(10);
+            card.setBackgroundResource("user".equals(role) ? R.drawable.bg_card_user : R.drawable.bg_pill_card);
+            int pad = dp(11);
             card.setPadding(pad, pad, pad, pad);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -730,15 +745,18 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
             for (int i = 0; i < chips.length(); i++) {
                 String reply = chips.optString(i, "").trim();
                 if (reply.isEmpty()) continue;
-                Button chip = new Button(this);
+                androidx.appcompat.widget.AppCompatButton chip = new androidx.appcompat.widget.AppCompatButton(this);
                 chip.setText(reply);
                 chip.setAllCaps(false);
                 chip.setTextSize(11f);
                 chip.setTextColor(ContextCompat.getColor(this, R.color.oled_black));
-                chip.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.accent_cyan));
+                chip.setBackgroundResource(R.drawable.bg_pill_cyan);
+                chip.setStateListAnimator(null);
+                chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+                chip.setMinHeight(dp(34));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
-                lp.topMargin = dp(4);
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = dp(5);
                 chip.setLayoutParams(lp);
                 chip.setOnClickListener(v -> sendPromptText(reply, true));
                 digestQuickRepliesContainer.addView(chip);
@@ -887,6 +905,9 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
             activeMode = cfg.defaultMode;
             updateHeaderChips();
             updateAlertButtons();
+            if (currentScreen == Screen.HOME) {
+                refreshHomeData();
+            }
         });
     }
 
