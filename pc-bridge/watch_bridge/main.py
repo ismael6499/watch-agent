@@ -15,20 +15,28 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, W
 
 from watch_bridge import __version__
 from watch_bridge.ai_digest import WatchDigestGraph
-from watch_bridge.config import BridgeConfig, load_config
+from watch_bridge.config import BridgeConfig, load_config, save_config
 from watch_bridge.discovery import UdpDiscoveryService
 from watch_bridge.models import (
     CancelResponse,
     CreateSessionRequest,
+    CustomProviderSpec,
     DigestRequest,
     ProviderInfo,
+    ProviderToggleRequest,
     SendPromptRequest,
     SessionInfo,
     SessionMessagesResponse,
     WatchDigest,
     WorkspaceInfo,
 )
-from watch_bridge.providers import AntigravityProvider, ProviderRegistry
+from watch_bridge.providers import (
+    AntigravityProvider,
+    ClaudeCodeProvider,
+    CustomCliProvider,
+    ProviderRegistry,
+    build_builtin_cli_providers,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -65,8 +73,30 @@ def create_app(
 ) -> FastAPI:
     cfg = config or load_config()
     prov_registry = registry or ProviderRegistry()
-    if not prov_registry.list_ids():
-        prov_registry.register(AntigravityProvider(cfg))
+    if not prov_registry.list_ids(include_disabled=True):
+        disabled = set(cfg.disabled_providers)
+        prov_registry.register(AntigravityProvider(cfg), enabled="antigravity" not in disabled)
+        prov_registry.register(ClaudeCodeProvider(cfg), enabled="claude" not in disabled)
+        for builtin in build_builtin_cli_providers(cfg):
+            prov_registry.register(builtin, enabled=builtin.provider_id not in disabled)
+        for raw_custom in cfg.custom_providers:
+            try:
+                spec = CustomProviderSpec(**raw_custom)
+                prov_registry.register(
+                    CustomCliProvider(
+                        config=cfg,
+                        provider_id=spec.id,
+                        display_name=spec.name,
+                        description=spec.description,
+                        command=spec.command,
+                        args_template=spec.args_template,
+                        resume_args_template=spec.resume_args_template,
+                        is_custom=True,
+                    ),
+                    enabled=spec.enabled and spec.id not in disabled,
+                )
+            except Exception as exc:
+                logger.warning("Skipping invalid custom provider %s: %s", raw_custom, exc)
 
     ws_manager = WebSocketManager()
     digest_graph = WatchDigestGraph()
@@ -173,12 +203,70 @@ def create_app(
             "default_provider": cfg.default_provider,
             "default_mode": cfg.default_mode,
             "ai_digest_enabled": cfg.ai_digest_enabled,
-            "providers": [p.model_dump() for p in await prov_registry.list_info()],
+            "providers": [p.model_dump() for p in await prov_registry.list_info(include_disabled=False)],
+            "all_providers": [p.model_dump() for p in await prov_registry.list_info(include_disabled=True)],
         }
 
     @app.get("/api/providers", response_model=list[ProviderInfo], dependencies=[Depends(require_bearer)])
-    async def list_providers() -> list[ProviderInfo]:
-        return await prov_registry.list_info()
+    async def list_providers(include_disabled: bool = Query(default=False)) -> list[ProviderInfo]:
+        return await prov_registry.list_info(include_disabled=include_disabled)
+
+    @app.post("/api/providers/{provider_id}/toggle", response_model=ProviderInfo, dependencies=[Depends(require_bearer)])
+    async def toggle_provider(provider_id: str, req: ProviderToggleRequest) -> ProviderInfo:
+        try:
+            prov_registry.set_enabled(provider_id, req.enabled)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        if req.enabled:
+            if provider_id in cfg.disabled_providers:
+                cfg.disabled_providers.remove(provider_id)
+        else:
+            if provider_id not in cfg.disabled_providers:
+                cfg.disabled_providers.append(provider_id)
+        for item in cfg.custom_providers:
+            if item.get("id") == provider_id:
+                item["enabled"] = req.enabled
+        save_config(cfg)
+        info = await prov_registry.get(provider_id).get_info()
+        info.enabled = req.enabled
+        return info
+
+    @app.post("/api/providers/custom", response_model=ProviderInfo, dependencies=[Depends(require_bearer)])
+    async def upsert_custom_provider(spec: CustomProviderSpec) -> ProviderInfo:
+        if spec.id in ("antigravity", "claude", "codex", "cursor", "grok"):
+            raise HTTPException(status_code=400, detail="Cannot overwrite built-in provider id")
+        cfg.custom_providers = [c for c in cfg.custom_providers if c.get("id") != spec.id]
+        cfg.custom_providers.append(spec.model_dump())
+        if spec.enabled and spec.id in cfg.disabled_providers:
+            cfg.disabled_providers.remove(spec.id)
+        save_config(cfg)
+
+        adapter = CustomCliProvider(
+            config=cfg,
+            provider_id=spec.id,
+            display_name=spec.name,
+            description=spec.description,
+            command=spec.command,
+            args_template=spec.args_template,
+            resume_args_template=spec.resume_args_template,
+            is_custom=True,
+        )
+        prov_registry.register(adapter, enabled=spec.enabled)
+        info = await adapter.get_info()
+        info.enabled = spec.enabled
+        return info
+
+    @app.delete("/api/providers/custom/{provider_id}", dependencies=[Depends(require_bearer)])
+    async def delete_custom_provider(provider_id: str) -> dict[str, Any]:
+        before = len(cfg.custom_providers)
+        cfg.custom_providers = [c for c in cfg.custom_providers if c.get("id") != provider_id]
+        if len(cfg.custom_providers) == before:
+            raise HTTPException(status_code=404, detail=f"Custom provider not found: {provider_id}")
+        if provider_id in cfg.disabled_providers:
+            cfg.disabled_providers.remove(provider_id)
+        save_config(cfg)
+        prov_registry.unregister(provider_id)
+        return {"ok": True, "deleted": provider_id}
 
     @app.get("/api/workspaces", response_model=list[WorkspaceInfo], dependencies=[Depends(require_bearer)])
     async def list_workspaces(provider_id: str | None = Query(default=None)) -> list[WorkspaceInfo]:

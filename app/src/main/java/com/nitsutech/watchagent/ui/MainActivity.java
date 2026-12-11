@@ -73,6 +73,13 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
     private EditText etReplyChatPrompt;
     private String activeChatSessionId = "";
     private boolean phoneDigestExpanded = false;
+    private Spinner spinnerChatProvider;
+    private LinearLayout harnessesContainer;
+    private EditText etCustomHarnessId;
+    private EditText etCustomHarnessName;
+    private EditText etCustomHarnessCmd;
+    private EditText etCustomHarnessArgs;
+    private String activeChatProviderId = WatchAgentConfig.DEFAULT_PROVIDER;
 
     private TextView tvBridgeStatus;
     private TextView tvWatchStatus;
@@ -147,6 +154,12 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         btnCancelChat = findViewById(R.id.btnCancelChat);
         etNewChatPrompt = findViewById(R.id.etNewChatPrompt);
         etReplyChatPrompt = findViewById(R.id.etReplyChatPrompt);
+        spinnerChatProvider = findViewById(R.id.spinnerChatProvider);
+        harnessesContainer = findViewById(R.id.harnessesContainer);
+        etCustomHarnessId = findViewById(R.id.etCustomHarnessId);
+        etCustomHarnessName = findViewById(R.id.etCustomHarnessName);
+        etCustomHarnessCmd = findViewById(R.id.etCustomHarnessCmd);
+        etCustomHarnessArgs = findViewById(R.id.etCustomHarnessArgs);
 
         tvBridgeStatus = findViewById(R.id.tvBridgeStatus);
         tvWatchStatus = findViewById(R.id.tvWatchStatus);
@@ -177,6 +190,26 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         ArrayAdapter<String> providerAdapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item, providerIds);
         spinnerProvider.setAdapter(providerAdapter);
+        spinnerChatProvider.setAdapter(new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, providerIds));
+        spinnerChatProvider.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (position >= 0 && position < providerIds.size()) {
+                    String next = providerIds.get(position);
+                    if (!next.equals(activeChatProviderId)) {
+                        activeChatProviderId = next;
+                        if (activeTabId == R.id.nav_chats && chatDetailContainer.getVisibility() != View.VISIBLE) {
+                            loadPhoneSessions();
+                        }
+                    }
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
 
         List<String> modeLabels = Arrays.asList(
                 getString(R.string.mode_auto),
@@ -255,6 +288,8 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
     private void setupListeners() {
         findViewById(R.id.btnDiscoverLan).setOnClickListener(v -> discoverBridge());
         findViewById(R.id.btnTestConnection).setOnClickListener(v -> testConnection());
+        findViewById(R.id.btnRefreshHarnesses).setOnClickListener(v -> refreshHarnesses());
+        findViewById(R.id.btnAddCustomHarness).setOnClickListener(v -> addCustomHarness());
         findViewById(R.id.btnSaveSync).setOnClickListener(v -> saveAndSync());
         findViewById(R.id.btnSaveAlerts).setOnClickListener(v -> saveAndSync());
         btnToggleRelay.setOnClickListener(v -> toggleRelayService());
@@ -447,16 +482,19 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
             try {
                 String raw = bridgeClient.get(currentConfig, "/api/info");
                 JSONObject info = new JSONObject(raw);
-                JSONArray providers = info.optJSONArray("providers");
+                JSONArray allProviders = info.optJSONArray("all_providers");
+                JSONArray enabledProviders = info.optJSONArray("providers");
                 List<String> names = new ArrayList<>();
-                if (providers != null) {
-                    for (int i = 0; i < providers.length(); i++) {
-                        names.add(providers.getJSONObject(i).optString("id"));
+                if (enabledProviders != null) {
+                    for (int i = 0; i < enabledProviders.length(); i++) {
+                        names.add(enabledProviders.getJSONObject(i).optString("id"));
                     }
                 }
                 runOnUiThread(() -> {
                     tvBridgeStatus.setText(R.string.status_connected);
                     tvBridgeStatus.setTextColor(ContextCompat.getColor(this, R.color.accent_green));
+                    updateProviderChoicesFromObjects(enabledProviders);
+                    renderHarnessesList(allProviders != null ? allProviders : enabledProviders);
                     Toast.makeText(this, getString(R.string.msg_test_ok, String.join(", ", names)), Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
@@ -485,6 +523,176 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, providerIds);
         spinnerProvider.setAdapter(adapter);
+        spinnerChatProvider.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, providerIds));
+        int defIdx = Math.max(0, providerIds.indexOf(currentConfig.defaultProvider));
+        spinnerProvider.setSelection(defIdx);
+        int chatIdx = Math.max(0, providerIds.indexOf(activeChatProviderId));
+        spinnerChatProvider.setSelection(chatIdx);
+    }
+
+    private void updateProviderChoicesFromObjects(JSONArray providers) {
+        if (providers == null || providers.length() == 0) {
+            return;
+        }
+        JSONArray ids = new JSONArray();
+        for (int i = 0; i < providers.length(); i++) {
+            JSONObject obj = providers.optJSONObject(i);
+            if (obj != null) {
+                ids.put(obj.optString("id"));
+            }
+        }
+        updateProviderChoices(ids);
+    }
+
+    private void refreshHarnesses() {
+        readFieldsIntoConfig();
+        executor.execute(() -> {
+            try {
+                String rawAll = bridgeClient.get(currentConfig, "/api/providers?include_disabled=true");
+                JSONArray allArr = new JSONArray(rawAll);
+                JSONArray enabledArr = new JSONArray();
+                for (int i = 0; i < allArr.length(); i++) {
+                    JSONObject obj = allArr.getJSONObject(i);
+                    if (obj.optBoolean("enabled", true)) {
+                        enabledArr.put(obj);
+                    }
+                }
+                runOnUiThread(() -> {
+                    updateProviderChoicesFromObjects(enabledArr);
+                    renderHarnessesList(allArr);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_test_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void renderHarnessesList(JSONArray providers) {
+        harnessesContainer.removeAllViews();
+        if (providers == null) return;
+        for (int i = 0; i < providers.length(); i++) {
+            JSONObject p = providers.optJSONObject(i);
+            if (p == null) continue;
+            String id = p.optString("id", "");
+            String name = p.optString("name", id);
+            boolean available = p.optBoolean("available", false);
+            boolean enabled = p.optBoolean("enabled", true);
+            boolean isCustom = p.optBoolean("is_custom", false);
+            String detail = p.optString("status_detail", "");
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setPadding(0, dp(6), 0, dp(6));
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+            LinearLayout labels = new LinearLayout(this);
+            labels.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            labels.setLayoutParams(labelLp);
+
+            TextView tvName = new TextView(this);
+            tvName.setText(name + " (" + id + ")");
+            tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvName.setTextSize(13f);
+
+            TextView tvStatus = new TextView(this);
+            tvStatus.setText((available ? getString(R.string.status_harness_ready) : getString(R.string.status_harness_missing))
+                    + (detail.isEmpty() ? "" : " · " + detail));
+            tvStatus.setTextColor(ContextCompat.getColor(this, available ? R.color.accent_green : R.color.accent_amber));
+            tvStatus.setTextSize(11f);
+
+            labels.addView(tvName);
+            labels.addView(tvStatus);
+
+            MaterialSwitch sw = new MaterialSwitch(this);
+            sw.setChecked(enabled);
+            sw.setOnCheckedChangeListener((buttonView, isChecked) -> toggleHarness(id, isChecked));
+
+            top.addView(labels);
+            top.addView(sw);
+            row.addView(top);
+
+            if (isCustom) {
+                MaterialButton btnDel = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+                btnDel.setText(R.string.btn_delete_harness);
+                btnDel.setTextColor(ContextCompat.getColor(this, R.color.accent_red));
+                btnDel.setOnClickListener(v -> deleteCustomHarness(id));
+                row.addView(btnDel);
+            }
+            harnessesContainer.addView(row);
+        }
+    }
+
+    private void toggleHarness(String providerId, boolean enabled) {
+        readFieldsIntoConfig();
+        executor.execute(() -> {
+            try {
+                bridgeClient.post(currentConfig, "/api/providers/" + providerId + "/toggle",
+                        new JSONObject().put("enabled", enabled));
+                runOnUiThread(this::refreshHarnesses);
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_test_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void addCustomHarness() {
+        String id = etCustomHarnessId.getText().toString().trim().toLowerCase(java.util.Locale.US);
+        String name = etCustomHarnessName.getText().toString().trim();
+        String cmd = etCustomHarnessCmd.getText().toString().trim();
+        String argsRaw = etCustomHarnessArgs.getText().toString().trim();
+        if (id.isEmpty() || name.isEmpty() || cmd.isEmpty()) return;
+        if (argsRaw.isEmpty()) {
+            argsRaw = "-p {prompt}";
+        }
+        JSONArray argsArr = new JSONArray();
+        for (String tok : argsRaw.split("\\s+")) {
+            if (!tok.isEmpty()) argsArr.put(tok);
+        }
+        readFieldsIntoConfig();
+        executor.execute(() -> {
+            try {
+                JSONObject body = new JSONObject()
+                        .put("id", id)
+                        .put("name", name)
+                        .put("command", cmd)
+                        .put("args_template", argsArr)
+                        .put("enabled", true);
+                bridgeClient.post(currentConfig, "/api/providers/custom", body);
+                runOnUiThread(() -> {
+                    etCustomHarnessId.setText("");
+                    etCustomHarnessName.setText("");
+                    etCustomHarnessCmd.setText("");
+                    etCustomHarnessArgs.setText("");
+                    Toast.makeText(this, R.string.msg_harness_added, Toast.LENGTH_SHORT).show();
+                    refreshHarnesses();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_test_failed, e.getMessage()), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void deleteCustomHarness(String providerId) {
+        readFieldsIntoConfig();
+        executor.execute(() -> {
+            try {
+                bridgeClient.delete(currentConfig, "/api/providers/custom/" + providerId);
+                runOnUiThread(() -> {
+                    Toast.makeText(this, R.string.msg_harness_deleted, Toast.LENGTH_SHORT).show();
+                    refreshHarnesses();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_test_failed, e.getMessage()), Toast.LENGTH_SHORT).show());
+            }
+        });
     }
 
     private void toggleRelayService() {
@@ -569,7 +777,8 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         readFieldsIntoConfig();
         executor.execute(() -> {
             try {
-                String raw = bridgeClient.executeRpcAction(currentConfig, "list_sessions", new JSONObject().put("limit", 25));
+                String raw = bridgeClient.executeRpcAction(currentConfig, "list_sessions",
+                        new JSONObject().put("providerId", activeChatProviderId).put("limit", 25));
                 JSONArray sessions = new JSONArray(raw);
                 runOnUiThread(() -> renderPhoneSessions(sessions));
             } catch (Exception e) {
@@ -655,6 +864,7 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         executor.execute(() -> {
             try {
                 JSONObject payload = new JSONObject()
+                        .put("providerId", activeChatProviderId)
                         .put("sessionId", sessionId)
                         .put("limit", 20)
                         .put("digest", currentConfig.aiDigestEnabled);
@@ -756,6 +966,7 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         executor.execute(() -> {
             try {
                 JSONObject payload = new JSONObject()
+                        .put("providerId", activeChatProviderId)
                         .put("prompt", promptText)
                         .put("mode", currentConfig.defaultMode);
                 String action = toExistingSession ? "send_prompt" : "create_session";
@@ -782,7 +993,7 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         executor.execute(() -> {
             try {
                 bridgeClient.executeRpcAction(currentConfig, "cancel_session",
-                        new JSONObject().put("sessionId", activeChatSessionId));
+                        new JSONObject().put("providerId", activeChatProviderId).put("sessionId", activeChatSessionId));
                 runOnUiThread(() -> {
                     Toast.makeText(this, R.string.msg_cancel_sent_phone, Toast.LENGTH_SHORT).show();
                     loadPhoneSessionMessages(activeChatSessionId);

@@ -25,8 +25,24 @@ class ProviderInfo(BaseModel):
     name: str
     description: str
     available: bool
+    enabled: bool = True
+    is_custom: bool = False
     status_detail: str = ""
     capabilities: ProviderCapabilities = Field(default_factory=ProviderCapabilities)
+
+
+class CustomProviderSpec(BaseModel):
+    id: str = Field(min_length=2, max_length=40, pattern=r"^[a-z0-9][a-z0-9_-]*$")
+    name: str = Field(min_length=1, max_length=60)
+    description: str = Field(default="Custom CLI AI agent harness", max_length=200)
+    command: str = Field(min_length=1, max_length=260)
+    args_template: list[str] = Field(default_factory=lambda: ["-p", "{prompt}"])
+    resume_args_template: list[str] = Field(default_factory=list)
+    enabled: bool = True
+
+
+class ProviderToggleRequest(BaseModel):
+    enabled: bool
 
 
 class WorkspaceInfo(BaseModel):

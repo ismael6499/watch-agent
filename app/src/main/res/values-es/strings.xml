@@ -23,6 +23,19 @@
     <string name="msg_prompt_sent_phone">Prompt enviado</string>
     <string name="msg_cancel_sent_phone">Cancelación solicitada</string>
 
+    <string name="section_harnesses">Harnesses e IDEs de IA</string>
+    <string name="btn_refresh_harnesses">Actualizar Harnesses</string>
+    <string name="btn_add_harness">Agregar Harness Custom</string>
+    <string name="hint_custom_id">ID (ej. grok-custom)</string>
+    <string name="hint_custom_name">Nombre visible</string>
+    <string name="hint_custom_cmd">Comando CLI (ej. grok, codex, agent)</string>
+    <string name="hint_custom_args">Args (usá {prompt})</string>
+    <string name="status_harness_ready">Listo</string>
+    <string name="status_harness_missing">CLI no instalado</string>
+    <string name="msg_harness_added">Harness custom guardado</string>
+    <string name="msg_harness_deleted">Harness custom eliminado</string>
+    <string name="btn_delete_harness">Eliminar</string>
+
     <string name="status_bridge_label">Puente PC</string>
     <string name="status_watch_label">Galaxy Watch</string>
     <string name="status_connected">Conectado</string>

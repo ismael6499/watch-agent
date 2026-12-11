@@ -100,25 +100,57 @@ class ProviderRegistry:
 
     def __init__(self) -> None:
         self._providers: dict[str, HarnessProvider] = {}
+        self._disabled: set[str] = set()
+        self._listeners: list[EventCallback] = []
 
-    def register(self, provider: HarnessProvider) -> None:
+    def register(self, provider: HarnessProvider, enabled: bool = True) -> None:
         self._providers[provider.provider_id] = provider
+        if enabled:
+            self._disabled.discard(provider.provider_id)
+        else:
+            self._disabled.add(provider.provider_id)
+        for listener in self._listeners:
+            provider.add_event_listener(listener)
+
+    def unregister(self, provider_id: str) -> bool:
+        self._disabled.discard(provider_id)
+        return self._providers.pop(provider_id, None) is not None
+
+    def set_enabled(self, provider_id: str, enabled: bool) -> None:
+        if provider_id not in self._providers:
+            raise KeyError(f"Unknown provider: {provider_id}")
+        if enabled:
+            self._disabled.discard(provider_id)
+        else:
+            self._disabled.add(provider_id)
+
+    def is_enabled(self, provider_id: str) -> bool:
+        return provider_id not in self._disabled
 
     def get(self, provider_id: str) -> HarnessProvider:
         if provider_id not in self._providers:
             raise KeyError(f"Unknown provider: {provider_id}")
         return self._providers[provider_id]
 
-    def list_ids(self) -> list[str]:
-        return list(self._providers.keys())
+    def list_ids(self, include_disabled: bool = False) -> list[str]:
+        if include_disabled:
+            return list(self._providers.keys())
+        return [pid for pid in self._providers if pid not in self._disabled]
 
-    async def list_info(self) -> list[ProviderInfo]:
+    async def list_info(self, include_disabled: bool = False) -> list[ProviderInfo]:
         results: list[ProviderInfo] = []
-        for provider in self._providers.values():
-            results.append(await provider.get_info())
+        for pid, provider in self._providers.items():
+            enabled = pid not in self._disabled
+            if not include_disabled and not enabled:
+                continue
+            info = await provider.get_info()
+            info.enabled = enabled
+            results.append(info)
         return results
 
     def add_event_listener(self, callback: EventCallback) -> None:
+        if callback not in self._listeners:
+            self._listeners.append(callback)
         for provider in self._providers.values():
             provider.add_event_listener(callback)
 

@@ -665,7 +665,9 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
             for (JSONObject p : cachedProviders) {
                 String id = p.optString("id");
                 String name = p.optString("name", id);
-                addPickerButton(name + " (" + id + ")", v -> {
+                boolean avail = p.optBoolean("available", true);
+                String badge = avail ? "✓ " : "○ ";
+                addPickerButton(badge + name + " (" + id + ")", v -> {
                     selectedProviderId = id;
                     selectedWorkspaceId = "";
                     selectedWorkspaceName = "";
@@ -675,6 +677,41 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
                     refreshHomeData();
                 });
             }
+            executor.execute(() -> {
+                try {
+                    WatchTransport.RpcResult res = transport.call(this, config, "get_providers", new JSONObject());
+                    if (res.data instanceof JSONArray) {
+                        List<JSONObject> fresh = new ArrayList<>();
+                        JSONArray arr = (JSONArray) res.data;
+                        for (int i = 0; i < arr.length(); i++) {
+                            fresh.add(arr.getJSONObject(i));
+                        }
+                        runOnUiThread(() -> {
+                            cachedProviders.clear();
+                            cachedProviders.addAll(fresh);
+                            if (currentScreen == Screen.PICKER && activePickerMode == PickerMode.PROVIDERS) {
+                                pickerContainer.removeAllViews();
+                                for (JSONObject p : cachedProviders) {
+                                    String id = p.optString("id");
+                                    String name = p.optString("name", id);
+                                    boolean avail = p.optBoolean("available", true);
+                                    String badge = avail ? "✓ " : "○ ";
+                                    addPickerButton(badge + name + " (" + id + ")", v -> {
+                                        selectedProviderId = id;
+                                        selectedWorkspaceId = "";
+                                        selectedWorkspaceName = "";
+                                        updateHeaderChips();
+                                        backStack.clear();
+                                        showScreen(Screen.HOME, false);
+                                        refreshHomeData();
+                                    });
+                                }
+                            }
+                        });
+                    }
+                } catch (Exception ignored) {
+                }
+            });
         } else if (mode == PickerMode.WORKSPACES) {
             tvPickerTitle.setText(R.string.section_select_workspace);
             addPickerButton(getString(R.string.label_workspace_all), v -> {

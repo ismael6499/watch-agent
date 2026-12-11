@@ -29,6 +29,9 @@ class BridgeConfig(BaseModel):
     gemini_model: str = Field(default="gemini-2.5-flash")
     workspace_roots: list[str] = Field(default_factory=list)
     handoff_desktop_to_cli: bool = Field(default=True)
+    disabled_providers: list[str] = Field(default_factory=list)
+    custom_providers: list[dict[str, Any]] = Field(default_factory=list)
+    config_path: str = Field(default="", exclude=True)
 
     def resolved_gemini_api_key(self) -> str:
         """Returns the configured Gemini API key or environment fallback."""
@@ -69,6 +72,7 @@ def load_config(config_path: Path | None = None) -> BridgeConfig:
         should_write = True
 
     cfg = BridgeConfig(**raw_data)
+    cfg.config_path = str(path)
 
     if env_port := os.environ.get("WATCHAGENT_PORT"):
         cfg.port = int(env_port)
@@ -76,7 +80,13 @@ def load_config(config_path: Path | None = None) -> BridgeConfig:
         cfg.host = env_host
 
     if should_write:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(cfg.model_dump(), indent=2) + "\n", encoding="utf-8")
+        save_config(cfg, path)
 
     return cfg
+
+
+def save_config(cfg: BridgeConfig, config_path: Path | None = None) -> None:
+    """Persists runtime config updates (tokens, custom providers, toggles) cleanly."""
+    path = config_path or (Path(cfg.config_path) if cfg.config_path else DEFAULT_CONFIG_PATH)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(cfg.model_dump(), indent=2) + "\n", encoding="utf-8")

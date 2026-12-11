@@ -14,6 +14,8 @@ from watch_bridge.providers.antigravity import (
     clean_user_prompt_content,
     parse_transcript_jsonl,
 )
+from watch_bridge.providers.claude_code import ClaudeCodeProvider, parse_claude_session_jsonl
+from watch_bridge.providers.cli_generic import CustomCliProvider, build_builtin_cli_providers
 
 
 def test_clean_user_prompt_extracts_user_request() -> None:
@@ -111,3 +113,40 @@ def test_build_agy_command_flags(tmp_path: Path) -> None:
     assert "--dangerously-skip-permissions" in cmd
     assert "--add-dir" in cmd
     assert cwd == str(tmp_path)
+
+
+def test_parse_claude_session_jsonl_and_command(tmp_path: Path) -> None:
+    session_file = tmp_path / "11111111-2222-3333-4444-555555555555.jsonl"
+    rows = [
+        {"type": "user", "cwd": str(tmp_path), "timestamp": "2026-01-01T10:00:00Z", "message": {"role": "user", "content": "Check tests"}},
+        {"type": "assistant", "timestamp": "2026-01-01T10:00:04Z", "message": {"role": "assistant", "model": "claude-sonnet", "content": [{"type": "text", "text": "Running pytest."}, {"type": "tool_use", "name": "Bash"}]}},
+    ]
+    session_file.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+
+    turns, cwd = parse_claude_session_jsonl(session_file, limit=10)
+    assert len(turns) == 2
+    assert turns[0].role == "user"
+    assert turns[1].tool_count == 1
+    assert cwd == str(tmp_path)
+
+    provider = ClaudeCodeProvider(BridgeConfig(api_token="t"))
+    cmd, out_cwd = provider._build_command(
+        exe="claude",
+        prompt="Status",
+        session_uuid="11111111-2222-3333-4444-555555555555",
+        resume_id="11111111-2222-3333-4444-555555555555",
+        workspace_id=str(tmp_path),
+        mode="plan",
+        model="sonnet",
+    )
+    assert "--resume" in cmd
+    assert "--permission-mode" in cmd and "plan" in cmd
+    assert out_cwd == str(tmp_path)
+
+
+def test_builtin_cli_providers_and_custom_arg_formatting() -> None:
+    cfg = BridgeConfig(api_token="t")
+    builtins = {p.provider_id: p for p in build_builtin_cli_providers(cfg)}
+    assert {"codex", "cursor", "grok"}.issubset(builtins.keys())
+    args = builtins["codex"]._format_args(["exec", "{prompt}"], "Fix bug", "s-1", "/repo")
+    assert args == ["exec", "Fix bug"]

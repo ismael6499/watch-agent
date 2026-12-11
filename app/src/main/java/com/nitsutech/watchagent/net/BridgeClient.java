@@ -146,6 +146,25 @@ public class BridgeClient {
         }
     }
 
+    public String delete(WatchAgentConfig cfg, String pathAndQuery) throws IOException {
+        String base = cfg.getBaseUrl();
+        if (base.isEmpty()) {
+            throw new IOException("PC Bridge host is not configured");
+        }
+        Request req = new Request.Builder()
+                .url(base + pathAndQuery)
+                .header("Authorization", "Bearer " + cfg.bridgeToken)
+                .delete()
+                .build();
+        try (Response resp = httpClient.newCall(req).execute()) {
+            String respBody = resp.body() != null ? resp.body().string() : "";
+            if (!resp.isSuccessful()) {
+                throw new IOException("HTTP " + resp.code() + ": " + respBody);
+            }
+            return respBody;
+        }
+    }
+
     public WebSocket connectWebSocket(WatchAgentConfig cfg, WebSocketListener listener) {
         String wsUrl = cfg.getWebSocketUrl();
         if (wsUrl.isEmpty()) {

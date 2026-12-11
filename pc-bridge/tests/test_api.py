@@ -83,8 +83,13 @@ class _StubProvider(HarnessProvider):
         return False
 
 
-def _build_client() -> tuple[TestClient, dict[str, str]]:
-    cfg = BridgeConfig(api_token="secret-test-token", default_provider="stub", ai_digest_enabled=False)
+def _build_client(tmp_path=None) -> tuple[TestClient, dict[str, str]]:
+    cfg = BridgeConfig(
+        api_token="secret-test-token",
+        default_provider="stub",
+        ai_digest_enabled=False,
+        config_path=str(tmp_path / "config.json") if tmp_path else "",
+    )
     reg = ProviderRegistry()
     reg.register(_StubProvider())
     app = create_app(config=cfg, registry=reg, enable_discovery=False)
@@ -134,3 +139,33 @@ def test_server_restart_requires_auth_and_triggers_hook() -> None:
     assert resp.status_code == 200
     assert resp.json()["restarting"] is True
     assert called["count"] == 1
+
+
+def test_custom_provider_create_toggle_and_delete(tmp_path) -> None:
+    client, headers = _build_client(tmp_path=tmp_path)
+    created = client.post(
+        "/api/providers/custom",
+        headers=headers,
+        json={
+            "id": "my-agent",
+            "name": "My Agent",
+            "command": "python",
+            "args_template": ["-c", "print('{prompt}')"],
+            "enabled": True,
+        },
+    )
+    assert created.status_code == 200
+    assert created.json()["id"] == "my-agent"
+    assert created.json()["is_custom"] is True
+
+    toggled = client.post("/api/providers/my-agent/toggle", headers=headers, json={"enabled": False})
+    assert toggled.status_code == 200
+    assert toggled.json()["enabled"] is False
+
+    enabled_list = [p["id"] for p in client.get("/api/providers", headers=headers).json()]
+    all_list = [p["id"] for p in client.get("/api/providers?include_disabled=true", headers=headers).json()]
+    assert "my-agent" not in enabled_list
+    assert "my-agent" in all_list
+
+    deleted = client.delete("/api/providers/custom/my-agent", headers=headers)
+    assert deleted.status_code == 200

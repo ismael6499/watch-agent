@@ -10,10 +10,10 @@ WatchAgent is split into three decoupled modules:
 
 1. **`pc-bridge/` (Python 3.11 · FastAPI · WebSocket · LangGraph)**
    - Exposes a unified REST + WebSocket API (`/api/providers`, `/api/workspaces`, `/api/sessions`, `/api/sessions/{id}/prompt`, `/api/sessions/{id}/cancel`, `/ws`) backed by a pluggable `HarnessProvider` registry.
-   - **Included provider (`AntigravityProvider`):**
-     - Discovers running Antigravity Desktop Language Server instances via `~/.gemini/antigravity/daemon/hub_*.json` (`ConversationService`) and reads `transcript.jsonl` / `transcript_full.jsonl` turns.
-     - Runs interactive multi-turn CLI sessions with live NDJSON streaming (`agy -p ... --output-format stream-json --conversation <id>`), mode selection (`auto`, `accept-edits`, `plan`), and process cancellation.
-     - Supports seamless Desktop-to-CLI handoff when replying from the watch to an existing desktop session.
+   - **Built-in & Pluggable Providers (`pc-bridge/watch_bridge/providers/`):**
+     - **`AntigravityProvider`:** Discovers running Antigravity Desktop Language Server instances via `~/.gemini/antigravity/daemon/hub_*.json` (`ConversationService`), reads `transcript.jsonl` / `transcript_full.jsonl` turns, executes interactive `agy -p --output-format stream-json --conversation <id>` sessions with cancellation, and hands off Desktop follow-ups with full transcript context.
+     - **`ClaudeCodeProvider`:** Reads `~/.claude/projects/**/*.jsonl` sessions and runs `claude -p --output-format stream-json --verbose --resume`.
+     - **CLI Harnesses (`codex`, `cursor`, `grok`, and Custom CLIs):** Pre-configured adapters for Codex CLI (`codex`), Cursor Agent (`cursor-agent` / `agent`), and Grok Build (`grok`), plus runtime creation and toggling via `/api/providers/custom` and `/api/providers/{id}/toggle`.
    - **Optional AI Digest (`ai_digest.py` with LangGraph):**
      - A compiled `StateGraph` (`classify_and_clean -> llm_digest | deterministic_digest`) that condenses long code-heavy replies into watch-sized summaries and 1-tap quick-reply chips (using `GEMINI_API_KEY` when enabled, or falling back deterministically with zero API calls).
    - **Security & LAN Discovery:** Bearer token authentication via git-ignored `config.json`, UDP LAN discovery on port `47620`, and silent Windows background launcher (`run_silent.vbs`).

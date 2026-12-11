@@ -582,14 +582,22 @@ class AntigravityProvider(HarnessProvider):
         if session.source == "desktop":
             if not handoff_if_needed:
                 raise RuntimeError("Antigravity Desktop sessions do not support direct follow-up without CLI handoff")
-            history = await self.get_messages(session_id, limit=4)
+            history = await self.get_messages(session_id, limit=10)
+            t_path, tf_path = self._find_transcript_paths(session_id)
+            transcript_ref = str(tf_path if (tf_path and tf_path.exists()) else (t_path or ""))
             recent_snippet = "\n".join(
-                f"{m.role.upper()}: {m.text[:400]}" for m in history.messages[-2:]
+                f"{m.role.upper()}: {m.text[:1200]}" for m in history.messages[-8:]
+            )
+            transcript_note = (
+                f"Full Desktop conversation transcript file (read if you need earlier context): {transcript_ref}\n"
+                if transcript_ref
+                else ""
             )
             handoff_prompt = (
-                f"Context from Antigravity Desktop session '{session.title}':\n"
+                f"Context from Antigravity Desktop session '{session.title}' (ID: {session_id}):\n"
+                f"{transcript_note}"
                 f"{recent_snippet}\n\nFollow-up request from user:\n{prompt}"
-                if recent_snippet
+                if (recent_snippet or transcript_ref)
                 else prompt
             )
             return await self._spawn_cli_run(
