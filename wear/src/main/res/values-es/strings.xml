@@ -8,7 +8,9 @@
 
     <string name="btn_new_prompt">Nuevo Prompt</string>
     <string name="btn_presets">Presets</string>
-    <string name="btn_alerts">Alertas</string>
+    <string name="btn_alerts">Ajustes</string>
+    <string name="home_relay_on">Relay: SÍ</string>
+    <string name="home_relay_off">Relay: NO</string>
     <string name="btn_refresh">Actualizar</string>
     <string name="btn_reply">Responder</string>
     <string name="btn_cancel_run">Cancelar</string>

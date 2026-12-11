@@ -93,6 +93,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private Button btnProviderChip;
     private Button btnModeChip;
     private Button btnWorkspaceChip;
+    private Button btnHomeRelay;
     private TextView tvSessionsEmpty;
     private LinearLayout sessionsListContainer;
 
@@ -191,6 +192,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnProviderChip = findViewById(R.id.btnProviderChip);
         btnModeChip = findViewById(R.id.btnModeChip);
         btnWorkspaceChip = findViewById(R.id.btnWorkspaceChip);
+        btnHomeRelay = findViewById(R.id.btnHomeRelay);
         tvSessionsEmpty = findViewById(R.id.tvSessionsEmpty);
         sessionsListContainer = findViewById(R.id.sessionsListContainer);
 
@@ -302,7 +304,12 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnProviderChip.setOnClickListener(v -> openPicker(PickerMode.PROVIDERS));
         btnWorkspaceChip.setOnClickListener(v -> openPicker(PickerMode.WORKSPACES));
         btnModeChip.setOnClickListener(v -> cycleMode());
+        btnHomeRelay.setOnClickListener(v -> {
+            config.relayEnabled = !config.relayEnabled;
+            persistAndSyncSettings();
+        });
         findViewById(R.id.btnOpenAlerts).setOnClickListener(v -> {
+            syncLiveConfigFromPhone();
             updateAlertButtons();
             showScreen(Screen.ALERTS, true);
         });
@@ -504,6 +511,11 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnTogglePhoneRelay.setBackgroundResource(config.relayEnabled ? R.drawable.bg_pill_green : R.drawable.bg_pill_card);
         btnTogglePhoneRelay.setTextColor(ContextCompat.getColor(
                 this, config.relayEnabled ? R.color.oled_black : R.color.text_primary));
+        if (btnHomeRelay != null) {
+            btnHomeRelay.setText(config.relayEnabled ? R.string.home_relay_on : R.string.home_relay_off);
+            btnHomeRelay.setTextColor(ContextCompat.getColor(
+                    this, config.relayEnabled ? R.color.accent_green : R.color.text_secondary));
+        }
         btnToggleWatchNotifs.setText(config.watchNotificationsEnabled ? R.string.label_notifs_on : R.string.label_notifs_off);
         btnTogglePhoneNotifs.setText(config.phoneNotificationsEnabled ? R.string.label_phone_notifs_on : R.string.label_phone_notifs_off);
         btnToggleAiDigest.setText(config.aiDigestEnabled ? R.string.label_ai_digest_on : R.string.label_ai_digest_off);
@@ -529,7 +541,26 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnCycleEventFilter.setText(getString(R.string.events_label, eVal));
     }
 
+    private void syncLiveConfigFromPhone() {
+        executor.execute(() -> {
+            try {
+                WatchTransport.RpcResult res = transport.call(this, config, "get_config", new JSONObject());
+                if (res.data instanceof JSONObject) {
+                    WatchConfigStore.Config live = WatchConfigStore.Config.fromJson((JSONObject) res.data);
+                    configStore.save(live);
+                    runOnUiThread(() -> {
+                        config = live;
+                        updateHeaderChips();
+                        updateAlertButtons();
+                    });
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     private void refreshHomeData() {
+        syncLiveConfigFromPhone();
         executor.execute(() -> {
             try {
                 WatchTransport.RpcResult provRes = transport.call(this, config, "get_providers", new JSONObject());

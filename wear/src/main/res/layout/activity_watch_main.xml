@@ -105,6 +105,14 @@
                     android:textSize="11sp" />
             </LinearLayout>
 
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnHomeRelay"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="10dp"
+                android:text="@string/home_relay_off"
+                android:textSize="11sp" />
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

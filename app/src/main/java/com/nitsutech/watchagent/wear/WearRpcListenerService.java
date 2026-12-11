@@ -49,7 +49,13 @@ public class WearRpcListenerService extends WearableListenerService {
             ConfigRepository repo = new ConfigRepository(this);
             WatchAgentConfig cfg = repo.load();
 
-            if ("update_settings".equals(action)) {
+            if ("get_config".equals(action)) {
+                cfg.relayEnabled = BridgeRelayService.isRunning;
+                repo.save(cfg);
+                response.put("reqId", reqId);
+                response.put("ok", true);
+                response.put("data", cfg.toJson());
+            } else if ("update_settings".equals(action)) {
                 boolean prevRelay = cfg.relayEnabled;
                 WatchAgentConfig updated = applySettingsPatch(cfg, payload);
                 if (payload.has("relayEnabled")) {
