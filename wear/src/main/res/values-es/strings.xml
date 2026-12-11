@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchAgent</string>
+
+    <string name="transport_phone_relay">Puente Celular</string>
+    <string name="transport_direct_wifi">Wi-Fi Directo</string>
+    <string name="transport_offline">Sin conexión</string>
+
+    <string name="btn_new_prompt">Nuevo Prompt</string>
+    <string name="btn_presets">Presets</string>
+    <string name="btn_alerts">Alertas</string>
+    <string name="btn_refresh">Actualizar</string>
+    <string name="btn_reply">Responder</string>
+    <string name="btn_cancel_run">Cancelar</string>
+    <string name="btn_type_prompt">Escribir</string>
+    <string name="btn_voice_prompt">Voz</string>
+    <string name="btn_send">Enviar</string>
+    <string name="btn_back">Atrás</string>
+
+    <string name="label_provider_chip">Harness: %1$s</string>
+    <string name="label_workspace_all">Todos los proyectos</string>
+    <string name="label_workspace_chip">Proy: %1$s</string>
+    <string name="label_mode_auto">Modo: AUTO</string>
+    <string name="label_mode_plan">Modo: PLAN</string>
+    <string name="label_mode_accept">Modo: EDITS</string>
+
+    <string name="section_sessions">Sesiones</string>
+    <string name="empty_sessions">Sin sesiones. Tocá Actualizar o configurá PC Bridge desde tu celular.</string>
+    <string name="loading_text">Cargando…</string>
+    <string name="sending_prompt">Enviando prompt…</string>
+    <string name="prompt_hint">Dictá o escribí tu prompt…</string>
+
+    <string name="section_select_provider">Elegir Harness</string>
+    <string name="section_select_workspace">Elegir Proyecto</string>
+    <string name="section_select_preset">Presets Rápidos</string>
+    <string name="section_digest">Resumen Reloj</string>
+    <string name="section_turns">Conversación</string>
+    <string name="role_you">Vos</string>
+    <string name="role_agent">Agente</string>
+
+    <string name="status_idle">inactivo</string>
+    <string name="status_running">ejecutando</string>
+    <string name="status_error">error</string>
+    <string name="status_cancelling">cancelando</string>
+
+    <string name="section_alerts_watch">Alertas y Sonido</string>
+    <string name="label_notifs_on">Alertas: SÍ</string>
+    <string name="label_notifs_off">Alertas: NO</string>
+    <string name="label_vib_on">Vibración: SÍ</string>
+    <string name="label_vib_off">Vibración: NO</string>
+    <string name="label_direct_wifi_on">Wi-Fi Directo: SÍ</string>
+    <string name="label_direct_wifi_off">Wi-Fi Directo: NO</string>
+    <string name="mute_active">Activo</string>
+    <string name="mute_15m">Silenciar 15m</string>
+    <string name="mute_30m">Silenciar 30m</string>
+    <string name="mute_1h">Silenciar 1h</string>
+    <string name="mute_forever">Silenciar siempre</string>
+    <string name="mute_unmute">Reactivar</string>
+    <string name="mute_remaining">Silenciado (%1$dm)</string>
+    <string name="mute_always_label">Silenciado hasta reactivar</string>
+
+    <string name="timeout_label">Duración: %1$s</string>
+    <string name="timeout_10s">10s</string>
+    <string name="timeout_30s">30s</string>
+    <string name="timeout_60s">60s</string>
+    <string name="timeout_persistent">Fijo</string>
+
+    <string name="vib_pattern_label">Pulso: %1$s</string>
+    <string name="vib_gentle">Suave</string>
+    <string name="vib_double">Doble</string>
+    <string name="vib_strong">Fuerte</string>
+
+    <string name="events_label">Eventos: %1$s</string>
+    <string name="events_finish">Fin/Error</string>
+    <string name="events_all">Todo</string>
+
+    <string name="msg_speech_unavailable">Dictado por voz no disponible</string>
+    <string name="msg_prompt_sent">Prompt enviado</string>
+    <string name="msg_cancel_sent">Cancelación solicitada</string>
+    <string name="msg_settings_saved">Configuración sincronizada</string>
+    <string name="msg_error_prefix">Error: %1$s</string>
+
+    <string name="notif_channel_events">Alertas de Agentes</string>
+    <string name="notif_done_title">Listo: %1$s</string>
+    <string name="notif_error_title">Error: %1$s</string>
+    <string name="notif_update_title">Estado: %1$s</string>
+</resources>

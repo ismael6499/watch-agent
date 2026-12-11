@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchAgent</string>
+
+    <string name="transport_phone_relay">Phone Relay</string>
+    <string name="transport_direct_wifi">Direct Wi-Fi</string>
+    <string name="transport_offline">Offline</string>
+
+    <string name="btn_new_prompt">New Prompt</string>
+    <string name="btn_presets">Quick Presets</string>
+    <string name="btn_alerts">Alerts</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_reply">Reply</string>
+    <string name="btn_cancel_run">Cancel</string>
+    <string name="btn_type_prompt">Type</string>
+    <string name="btn_voice_prompt">Voice</string>
+    <string name="btn_send">Send</string>
+    <string name="btn_back">Back</string>
+
+    <string name="label_provider_chip">Harness: %1$s</string>
+    <string name="label_workspace_all">All Workspaces</string>
+    <string name="label_workspace_chip">WS: %1$s</string>
+    <string name="label_mode_auto">Mode: AUTO</string>
+    <string name="label_mode_plan">Mode: PLAN</string>
+    <string name="label_mode_accept">Mode: EDITS</string>
+
+    <string name="section_sessions">Sessions</string>
+    <string name="empty_sessions">No sessions loaded. Tap Refresh or configure PC Bridge on your phone.</string>
+    <string name="loading_text">Loading…</string>
+    <string name="sending_prompt">Sending prompt…</string>
+    <string name="prompt_hint">Speak or type your prompt…</string>
+
+    <string name="section_select_provider">Select Harness</string>
+    <string name="section_select_workspace">Select Workspace</string>
+    <string name="section_select_preset">Quick Presets</string>
+    <string name="section_digest">Watch Digest</string>
+    <string name="section_turns">Conversation</string>
+    <string name="role_you">You</string>
+    <string name="role_agent">Agent</string>
+
+    <string name="status_idle">idle</string>
+    <string name="status_running">running</string>
+    <string name="status_error">error</string>
+    <string name="status_cancelling">cancelling</string>
+
+    <string name="section_alerts_watch">Alert Settings</string>
+    <string name="label_notifs_on">Alerts: ON</string>
+    <string name="label_notifs_off">Alerts: OFF</string>
+    <string name="label_vib_on">Vibration: ON</string>
+    <string name="label_vib_off">Vibration: OFF</string>
+    <string name="label_direct_wifi_on">Direct Wi-Fi: ON</string>
+    <string name="label_direct_wifi_off">Direct Wi-Fi: OFF</string>
+    <string name="mute_active">Active</string>
+    <string name="mute_15m">Mute 15m</string>
+    <string name="mute_30m">Mute 30m</string>
+    <string name="mute_1h">Mute 1h</string>
+    <string name="mute_forever">Mute always</string>
+    <string name="mute_unmute">Unmute</string>
+    <string name="mute_remaining">Muted (%1$dm left)</string>
+    <string name="mute_always_label">Muted until resumed</string>
+
+    <string name="timeout_label">Show: %1$s</string>
+    <string name="timeout_10s">10s</string>
+    <string name="timeout_30s">30s</string>
+    <string name="timeout_60s">60s</string>
+    <string name="timeout_persistent">Keep</string>
+
+    <string name="vib_pattern_label">Pulse: %1$s</string>
+    <string name="vib_gentle">Gentle</string>
+    <string name="vib_double">Double</string>
+    <string name="vib_strong">Strong</string>
+
+    <string name="events_label">Events: %1$s</string>
+    <string name="events_finish">Done/Err</string>
+    <string name="events_all">All</string>
+
+    <string name="msg_speech_unavailable">Voice input unavailable on this device</string>
+    <string name="msg_prompt_sent">Prompt sent</string>
+    <string name="msg_cancel_sent">Cancel requested</string>
+    <string name="msg_settings_saved">Settings synced</string>
+    <string name="msg_error_prefix">Error: %1$s</string>
+
+    <string name="notif_channel_events">Agent Alerts</string>
+    <string name="notif_done_title">Done: %1$s</string>
+    <string name="notif_error_title">Error: %1$s</string>
+    <string name="notif_update_title">Update: %1$s</string>
+</resources>

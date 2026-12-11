@@ -1,0 +1,23 @@
+# Gradle & Android
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+*.jks
+*.keystore
+
+# Python pc-bridge
+pc-bridge/.venv/
+pc-bridge/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+pc-bridge/config.json
+.env
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db

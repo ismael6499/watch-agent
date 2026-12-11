@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "watchagent-pc-bridge"
+version = "1.0.0"
+description = "Harness-agnostic FastAPI + WebSocket bridge for WatchAgent"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

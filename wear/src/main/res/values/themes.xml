@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WatchAgent.Wear" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/oled_black</item>
+        <item name="android:colorBackground">@color/oled_black</item>
+        <item name="colorPrimary">@color/accent_cyan</item>
+        <item name="colorAccent">@color/accent_cyan</item>
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

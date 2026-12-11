@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchAgent</string>
+    <string name="subtitle_companion">Wear OS ↔ PC AI Bridge</string>
+
+    <string name="tab_connection">Connection</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_alerts">Alerts</string>
+
+    <string name="status_bridge_label">PC Bridge</string>
+    <string name="status_watch_label">Galaxy Watch</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_watch_nodes">%1$d connected (%2$s)</string>
+    <string name="status_watch_none">No watch node detected</string>
+
+    <string name="section_bridge_config">PC Bridge Configuration</string>
+    <string name="hint_bridge_host">PC Host / LAN IP</string>
+    <string name="hint_bridge_port">Port (default 8765)</string>
+    <string name="hint_bridge_token">API Bearer Token</string>
+    <string name="label_provider">Default Harness Provider</string>
+    <string name="label_default_mode">Default Execution Mode</string>
+    <string name="mode_auto">Auto (run tools &amp; edit)</string>
+    <string name="mode_accept_edits">Accept Edits</string>
+    <string name="mode_plan">Plan (read-only)</string>
+    <string name="switch_ai_digest">Enable LangGraph Watch Digest</string>
+    <string name="switch_direct_wifi">Allow Watch direct Wi-Fi fallback</string>
+
+    <string name="btn_discover_lan">Auto-Discover PC (LAN)</string>
+    <string name="btn_test_connection">Test</string>
+    <string name="btn_save_sync">Save &amp; Sync to Watch</string>
+    <string name="btn_start_relay">Start Relay Service</string>
+    <string name="btn_stop_relay">Stop Relay Service</string>
+
+    <string name="section_live_events">Live Bridge Events</string>
+    <string name="empty_events">No events yet. Start the relay or send a prompt from your watch.</string>
+
+    <string name="section_presets">Quick Prompt Presets</string>
+    <string name="desc_presets">Presets are synced automatically to your watch for one-tap execution.</string>
+    <string name="hint_new_preset">New preset prompt…</string>
+    <string name="btn_add_preset">Add</string>
+    <string name="btn_reset_presets">Reset Defaults</string>
+    <string name="btn_delete_preset">Remove</string>
+
+    <string name="section_notifications">Notifications &amp; Vibration</string>
+    <string name="switch_watch_notifications">Watch background notifications</string>
+    <string name="switch_phone_notifications">Phone background notifications</string>
+    <string name="switch_vibration">Haptic vibration on alert</string>
+    <string name="label_mute_status">Mute / Do Not Disturb</string>
+    <string name="mute_active">Active (alerts enabled)</string>
+    <string name="mute_until">Muted for %1$d min</string>
+    <string name="mute_indefinite">Muted until resumed</string>
+    <string name="btn_mute_15m">15m</string>
+    <string name="btn_mute_30m">30m</string>
+    <string name="btn_mute_1h">1h</string>
+    <string name="btn_mute_forever">Until resumed</string>
+    <string name="btn_unmute">Resume Alerts</string>
+
+    <string name="label_notify_timeout">Notification display duration</string>
+    <string name="timeout_10s">10 seconds</string>
+    <string name="timeout_30s">30 seconds</string>
+    <string name="timeout_60s">60 seconds</string>
+    <string name="timeout_persistent">Persistent</string>
+
+    <string name="label_vibration_pattern">Vibration pattern</string>
+    <string name="vib_gentle">Gentle pulse</string>
+    <string name="vib_double">Double pulse</string>
+    <string name="vib_strong">Strong alert</string>
+
+    <string name="label_notify_events">When to notify</string>
+    <string name="events_finish_error">Completion &amp; errors only</string>
+    <string name="events_all">All progress &amp; status changes</string>
+
+    <string name="msg_discovered">Found PC Bridge at %1$s:%2$d</string>
+    <string name="msg_discover_failed">No PC Bridge found on LAN. Check firewall &amp; port 47620.</string>
+    <string name="msg_test_ok">Connected! Providers: %1$s</string>
+    <string name="msg_test_failed">Connection failed: %1$s</string>
+    <string name="msg_saved_synced">Saved &amp; synced to Watch</string>
+    <string name="msg_saved_local">Saved locally (watch offline)</string>
+
+    <string name="notif_channel_relay">Background Relay</string>
+    <string name="notif_channel_events">Agent Alerts</string>
+    <string name="notif_relay_title">WatchAgent Relay Active</string>
+    <string name="notif_relay_text">Bridging PC Bridge ↔ Galaxy Watch</string>
+    <string name="notif_agent_done_title">Agent finished: %1$s</string>
+    <string name="notif_agent_error_title">Agent error: %1$s</string>
+    <string name="notif_agent_status_title">Agent update: %1$s</string>
+</resources>

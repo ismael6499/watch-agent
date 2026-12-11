@@ -1,0 +1,899 @@
+package com.nitsutech.watchagent.wear.ui;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.speech.RecognizerIntent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.InputDeviceCompat;
+import androidx.core.view.MotionEventCompat;
+import androidx.core.view.ViewConfigurationCompat;
+
+import com.nitsutech.watchagent.R;
+import com.nitsutech.watchagent.wear.data.WatchConfigStore;
+import com.nitsutech.watchagent.wear.net.WatchTransport;
+import com.nitsutech.watchagent.wear.service.WatchEventListenerService;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Native Wear OS WatchAgent UI (OLED dark, rotary bezel, back-stack navigation, Phone Relay + Wi-Fi fallback).
+ */
+public class WatchMainActivity extends AppCompatActivity implements WatchEventListenerService.EventListener {
+
+    private enum Screen {
+        HOME,
+        PICKER,
+        SESSION_DETAIL,
+        COMPOSE,
+        ALERTS
+    }
+
+    private enum PickerMode {
+        PROVIDERS,
+        WORKSPACES,
+        PRESETS
+    }
+
+    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final WatchTransport transport = new WatchTransport();
+    private final Deque<Screen> backStack = new ArrayDeque<>();
+
+    private WatchConfigStore configStore;
+    private WatchConfigStore.Config config;
+
+    private Screen currentScreen = Screen.HOME;
+    private PickerMode activePickerMode = PickerMode.PRESETS;
+    private boolean composeForExistingSession = false;
+
+    private String selectedProviderId = "antigravity";
+    private String selectedWorkspaceId = "";
+    private String selectedWorkspaceName = "";
+    private String activeMode = "auto";
+    private String currentSessionId = "";
+
+    private final List<JSONObject> cachedProviders = new ArrayList<>();
+    private final List<JSONObject> cachedWorkspaces = new ArrayList<>();
+
+    private ScrollView screenHome;
+    private ScrollView screenPicker;
+    private ScrollView screenSession;
+    private ScrollView screenCompose;
+    private ScrollView screenAlerts;
+
+    private TextView tvTransportBadge;
+    private Button btnProviderChip;
+    private Button btnModeChip;
+    private Button btnWorkspaceChip;
+    private TextView tvSessionsEmpty;
+    private LinearLayout sessionsListContainer;
+
+    private TextView tvPickerTitle;
+    private LinearLayout pickerContainer;
+
+    private TextView tvSessionTitle;
+    private TextView tvSessionStatus;
+    private Button btnSessionCancel;
+    private LinearLayout cardDigest;
+    private TextView tvDigestSummary;
+    private LinearLayout digestQuickRepliesContainer;
+    private LinearLayout turnsContainer;
+
+    private TextView tvComposeTitle;
+    private EditText etComposePrompt;
+
+    private TextView tvWatchMuteLabel;
+    private Button btnToggleWatchNotifs;
+    private Button btnToggleWatchVib;
+    private Button btnCycleTimeout;
+    private Button btnCycleVibPattern;
+    private Button btnCycleEventFilter;
+    private Button btnToggleDirectWifi;
+
+    private final int[] timeoutSteps = {10, 30, 60, 0};
+    private final String[] vibPatterns = {
+            WatchConfigStore.VIB_GENTLE,
+            WatchConfigStore.VIB_DOUBLE,
+            WatchConfigStore.VIB_STRONG
+    };
+
+    private final Runnable pollSessionRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (currentScreen == Screen.SESSION_DETAIL && !currentSessionId.isEmpty()) {
+                loadSessionMessages(currentSessionId, false);
+            }
+        }
+    };
+
+    private final ActivityResultLauncher<Intent> speechLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(),
+            result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData()
+                            .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty()) {
+                        etComposePrompt.setText(matches.get(0));
+                        etComposePrompt.setSelection(etComposePrompt.getText().length());
+                    }
+                }
+            }
+    );
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_watch_main);
+
+        configStore = new WatchConfigStore(this);
+        config = configStore.load();
+        selectedProviderId = config.defaultProvider;
+        activeMode = config.defaultMode;
+
+        bindViews();
+        setupRotaryScroll();
+        setupBackStack();
+        setupListeners();
+        updateHeaderChips();
+        updateAlertButtons();
+        requestNotificationPermissionIfNeeded();
+
+        String launchSession = getIntent() != null ? getIntent().getStringExtra("session_id") : null;
+        if (launchSession != null && !launchSession.isEmpty()) {
+            openSession(launchSession);
+        } else {
+            refreshHomeData();
+        }
+    }
+
+    private void bindViews() {
+        screenHome = findViewById(R.id.screenHome);
+        screenPicker = findViewById(R.id.screenPicker);
+        screenSession = findViewById(R.id.screenSession);
+        screenCompose = findViewById(R.id.screenCompose);
+        screenAlerts = findViewById(R.id.screenAlerts);
+
+        tvTransportBadge = findViewById(R.id.tvTransportBadge);
+        btnProviderChip = findViewById(R.id.btnProviderChip);
+        btnModeChip = findViewById(R.id.btnModeChip);
+        btnWorkspaceChip = findViewById(R.id.btnWorkspaceChip);
+        tvSessionsEmpty = findViewById(R.id.tvSessionsEmpty);
+        sessionsListContainer = findViewById(R.id.sessionsListContainer);
+
+        tvPickerTitle = findViewById(R.id.tvPickerTitle);
+        pickerContainer = findViewById(R.id.pickerContainer);
+
+        tvSessionTitle = findViewById(R.id.tvSessionTitle);
+        tvSessionStatus = findViewById(R.id.tvSessionStatus);
+        btnSessionCancel = findViewById(R.id.btnSessionCancel);
+        cardDigest = findViewById(R.id.cardDigest);
+        tvDigestSummary = findViewById(R.id.tvDigestSummary);
+        digestQuickRepliesContainer = findViewById(R.id.digestQuickRepliesContainer);
+        turnsContainer = findViewById(R.id.turnsContainer);
+
+        tvComposeTitle = findViewById(R.id.tvComposeTitle);
+        etComposePrompt = findViewById(R.id.etComposePrompt);
+
+        tvWatchMuteLabel = findViewById(R.id.tvWatchMuteLabel);
+        btnToggleWatchNotifs = findViewById(R.id.btnToggleWatchNotifs);
+        btnToggleWatchVib = findViewById(R.id.btnToggleWatchVib);
+        btnCycleTimeout = findViewById(R.id.btnCycleTimeout);
+        btnCycleVibPattern = findViewById(R.id.btnCycleVibPattern);
+        btnCycleEventFilter = findViewById(R.id.btnCycleEventFilter);
+        btnToggleDirectWifi = findViewById(R.id.btnToggleDirectWifi);
+    }
+
+    private void setupRotaryScroll() {
+        View.OnGenericMotionListener rotaryListener = (v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_SCROLL
+                    && event.isFromSource(InputDeviceCompat.SOURCE_ROTARY_ENCODER)) {
+                float delta = -event.getAxisValue(MotionEventCompat.AXIS_SCROLL)
+                        * ViewConfigurationCompat.getScaledVerticalScrollFactor(
+                                android.view.ViewConfiguration.get(this), this);
+                if (v instanceof ScrollView) {
+                    ((ScrollView) v).smoothScrollBy(0, Math.round(delta));
+                    return true;
+                }
+            }
+            return false;
+        };
+        screenHome.setOnGenericMotionListener(rotaryListener);
+        screenPicker.setOnGenericMotionListener(rotaryListener);
+        screenSession.setOnGenericMotionListener(rotaryListener);
+        screenCompose.setOnGenericMotionListener(rotaryListener);
+        screenAlerts.setOnGenericMotionListener(rotaryListener);
+    }
+
+    private void setupBackStack() {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (!backStack.isEmpty()) {
+                    Screen prev = backStack.pop();
+                    showScreen(prev, false);
+                } else if (currentScreen != Screen.HOME) {
+                    showScreen(Screen.HOME, false);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+    }
+
+    private void showScreen(Screen target, boolean pushToBackStack) {
+        if (pushToBackStack && currentScreen != target) {
+            backStack.push(currentScreen);
+        }
+        currentScreen = target;
+        screenHome.setVisibility(target == Screen.HOME ? View.VISIBLE : View.GONE);
+        screenPicker.setVisibility(target == Screen.PICKER ? View.VISIBLE : View.GONE);
+        screenSession.setVisibility(target == Screen.SESSION_DETAIL ? View.VISIBLE : View.GONE);
+        screenCompose.setVisibility(target == Screen.COMPOSE ? View.VISIBLE : View.GONE);
+        screenAlerts.setVisibility(target == Screen.ALERTS ? View.VISIBLE : View.GONE);
+
+        ScrollView activeScroll = screenHome;
+        if (target == Screen.PICKER) activeScroll = screenPicker;
+        else if (target == Screen.SESSION_DETAIL) activeScroll = screenSession;
+        else if (target == Screen.COMPOSE) activeScroll = screenCompose;
+        else if (target == Screen.ALERTS) activeScroll = screenAlerts;
+        activeScroll.requestFocus();
+    }
+
+    private void setupListeners() {
+        findViewById(R.id.btnNewPrompt).setOnClickListener(v -> openCompose(false));
+        findViewById(R.id.btnOpenPresets).setOnClickListener(v -> {
+            composeForExistingSession = false;
+            openPicker(PickerMode.PRESETS);
+        });
+        btnProviderChip.setOnClickListener(v -> openPicker(PickerMode.PROVIDERS));
+        btnWorkspaceChip.setOnClickListener(v -> openPicker(PickerMode.WORKSPACES));
+        btnModeChip.setOnClickListener(v -> cycleMode());
+        findViewById(R.id.btnOpenAlerts).setOnClickListener(v -> {
+            updateAlertButtons();
+            showScreen(Screen.ALERTS, true);
+        });
+        findViewById(R.id.btnRefreshSessions).setOnClickListener(v -> refreshHomeData());
+
+        findViewById(R.id.btnReplyPrompt).setOnClickListener(v -> openCompose(true));
+        findViewById(R.id.btnSessionPresets).setOnClickListener(v -> {
+            composeForExistingSession = true;
+            openPicker(PickerMode.PRESETS);
+        });
+        findViewById(R.id.btnSessionRefresh).setOnClickListener(v -> loadSessionMessages(currentSessionId, true));
+        btnSessionCancel.setOnClickListener(v -> cancelCurrentSession());
+
+        findViewById(R.id.btnComposeVoice).setOnClickListener(v -> launchVoiceInput());
+        findViewById(R.id.btnComposeSend).setOnClickListener(v -> submitComposedPrompt());
+
+        btnToggleWatchNotifs.setOnClickListener(v -> {
+            config.watchNotificationsEnabled = !config.watchNotificationsEnabled;
+            persistAndSyncSettings();
+        });
+        btnToggleWatchVib.setOnClickListener(v -> {
+            config.vibrationEnabled = !config.vibrationEnabled;
+            persistAndSyncSettings();
+        });
+        btnCycleTimeout.setOnClickListener(v -> {
+            int idx = 0;
+            for (int i = 0; i < timeoutSteps.length; i++) {
+                if (timeoutSteps[i] == config.notifyTimeoutSec) {
+                    idx = (i + 1) % timeoutSteps.length;
+                    break;
+                }
+            }
+            config.notifyTimeoutSec = timeoutSteps[idx];
+            persistAndSyncSettings();
+        });
+        btnCycleVibPattern.setOnClickListener(v -> {
+            int idx = 0;
+            for (int i = 0; i < vibPatterns.length; i++) {
+                if (vibPatterns[i].equals(config.vibrationPattern)) {
+                    idx = (i + 1) % vibPatterns.length;
+                    break;
+                }
+            }
+            config.vibrationPattern = vibPatterns[idx];
+            persistAndSyncSettings();
+        });
+        btnCycleEventFilter.setOnClickListener(v -> {
+            config.notifyEventsMode = WatchConfigStore.EVENTS_FINISH_ERROR.equals(config.notifyEventsMode)
+                    ? WatchConfigStore.EVENTS_ALL
+                    : WatchConfigStore.EVENTS_FINISH_ERROR;
+            persistAndSyncSettings();
+        });
+        btnToggleDirectWifi.setOnClickListener(v -> {
+            config.directWifiEnabled = !config.directWifiEnabled;
+            configStore.save(config);
+            updateAlertButtons();
+        });
+
+        findViewById(R.id.btnWatchMute15).setOnClickListener(v -> setMuteMinutes(15));
+        findViewById(R.id.btnWatchMute30).setOnClickListener(v -> setMuteMinutes(30));
+        findViewById(R.id.btnWatchMute1h).setOnClickListener(v -> setMuteMinutes(60));
+        findViewById(R.id.btnWatchMuteForever).setOnClickListener(v -> {
+            config.muteUntilMs = -1L;
+            persistAndSyncSettings();
+        });
+        findViewById(R.id.btnWatchUnmute).setOnClickListener(v -> {
+            config.muteUntilMs = 0L;
+            persistAndSyncSettings();
+        });
+    }
+
+    private void setMuteMinutes(int minutes) {
+        config.muteUntilMs = System.currentTimeMillis() + (minutes * 60_000L);
+        persistAndSyncSettings();
+    }
+
+    private void persistAndSyncSettings() {
+        configStore.save(config);
+        updateAlertButtons();
+        JSONObject patch = new JSONObject();
+        try {
+            patch.put("watchNotificationsEnabled", config.watchNotificationsEnabled);
+            patch.put("vibrationEnabled", config.vibrationEnabled);
+            patch.put("muteUntilMs", config.muteUntilMs);
+            patch.put("notifyTimeoutSec", config.notifyTimeoutSec);
+            patch.put("vibrationPattern", config.vibrationPattern);
+            patch.put("notifyEventsMode", config.notifyEventsMode);
+            patch.put("defaultMode", activeMode);
+            patch.put("defaultProvider", selectedProviderId);
+        } catch (Exception ignored) {
+        }
+        executor.execute(() -> {
+            try {
+                transport.call(this, config, "update_settings", patch);
+                runOnUiThread(() -> Toast.makeText(this, R.string.msg_settings_saved, Toast.LENGTH_SHORT).show());
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void cycleMode() {
+        if ("auto".equals(activeMode)) {
+            activeMode = "plan";
+        } else if ("plan".equals(activeMode)) {
+            activeMode = "accept-edits";
+        } else {
+            activeMode = "auto";
+        }
+        updateHeaderChips();
+    }
+
+    private void updateHeaderChips() {
+        btnProviderChip.setText(getString(R.string.label_provider_chip, selectedProviderId));
+        if (selectedWorkspaceName.isEmpty()) {
+            btnWorkspaceChip.setText(R.string.label_workspace_all);
+        } else {
+            btnWorkspaceChip.setText(getString(R.string.label_workspace_chip, selectedWorkspaceName));
+        }
+        if ("plan".equals(activeMode)) {
+            btnModeChip.setText(R.string.label_mode_plan);
+            btnModeChip.setTextColor(ContextCompat.getColor(this, R.color.accent_amber));
+        } else if ("accept-edits".equals(activeMode)) {
+            btnModeChip.setText(R.string.label_mode_accept);
+            btnModeChip.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan));
+        } else {
+            btnModeChip.setText(R.string.label_mode_auto);
+            btnModeChip.setTextColor(ContextCompat.getColor(this, R.color.accent_green));
+        }
+    }
+
+    private void updateTransportBadge(WatchTransport.Mode mode) {
+        if (mode == WatchTransport.Mode.PHONE_RELAY) {
+            tvTransportBadge.setText(R.string.transport_phone_relay);
+            tvTransportBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan));
+        } else if (mode == WatchTransport.Mode.DIRECT_WIFI) {
+            tvTransportBadge.setText(R.string.transport_direct_wifi);
+            tvTransportBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_green));
+        } else {
+            tvTransportBadge.setText(R.string.transport_offline);
+            tvTransportBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_red));
+        }
+    }
+
+    private void updateAlertButtons() {
+        long now = System.currentTimeMillis();
+        if (config.muteUntilMs == -1L) {
+            tvWatchMuteLabel.setText(R.string.mute_always_label);
+            tvWatchMuteLabel.setTextColor(ContextCompat.getColor(this, R.color.accent_red));
+        } else if (config.isMutedAt(now)) {
+            int mins = Math.max(1, (int) Math.ceil((config.muteUntilMs - now) / 60_000.0));
+            tvWatchMuteLabel.setText(getString(R.string.mute_remaining, mins));
+            tvWatchMuteLabel.setTextColor(ContextCompat.getColor(this, R.color.accent_amber));
+        } else {
+            tvWatchMuteLabel.setText(R.string.mute_active);
+            tvWatchMuteLabel.setTextColor(ContextCompat.getColor(this, R.color.accent_green));
+        }
+
+        btnToggleWatchNotifs.setText(config.watchNotificationsEnabled ? R.string.label_notifs_on : R.string.label_notifs_off);
+        btnToggleWatchVib.setText(config.vibrationEnabled ? R.string.label_vib_on : R.string.label_vib_off);
+        btnToggleDirectWifi.setText(config.directWifiEnabled ? R.string.label_direct_wifi_on : R.string.label_direct_wifi_off);
+
+        String tVal;
+        if (config.notifyTimeoutSec == 10) tVal = getString(R.string.timeout_10s);
+        else if (config.notifyTimeoutSec == 60) tVal = getString(R.string.timeout_60s);
+        else if (config.notifyTimeoutSec == 0) tVal = getString(R.string.timeout_persistent);
+        else tVal = getString(R.string.timeout_30s);
+        btnCycleTimeout.setText(getString(R.string.timeout_label, tVal));
+
+        String pVal;
+        if (WatchConfigStore.VIB_GENTLE.equals(config.vibrationPattern)) pVal = getString(R.string.vib_gentle);
+        else if (WatchConfigStore.VIB_STRONG.equals(config.vibrationPattern)) pVal = getString(R.string.vib_strong);
+        else pVal = getString(R.string.vib_double);
+        btnCycleVibPattern.setText(getString(R.string.vib_pattern_label, pVal));
+
+        String eVal = WatchConfigStore.EVENTS_ALL.equals(config.notifyEventsMode)
+                ? getString(R.string.events_all)
+                : getString(R.string.events_finish);
+        btnCycleEventFilter.setText(getString(R.string.events_label, eVal));
+    }
+
+    private void refreshHomeData() {
+        executor.execute(() -> {
+            try {
+                WatchTransport.RpcResult provRes = transport.call(this, config, "get_providers", new JSONObject());
+                if (provRes.data instanceof JSONArray) {
+                    cachedProviders.clear();
+                    JSONArray arr = (JSONArray) provRes.data;
+                    for (int i = 0; i < arr.length(); i++) {
+                        cachedProviders.add(arr.getJSONObject(i));
+                    }
+                }
+                JSONObject wsPayload = new JSONObject();
+                wsPayload.put("providerId", selectedProviderId);
+                WatchTransport.RpcResult wsRes = transport.call(this, config, "get_workspaces", wsPayload);
+                if (wsRes.data instanceof JSONArray) {
+                    cachedWorkspaces.clear();
+                    JSONArray arr = (JSONArray) wsRes.data;
+                    for (int i = 0; i < arr.length(); i++) {
+                        cachedWorkspaces.add(arr.getJSONObject(i));
+                    }
+                }
+
+                JSONObject sessPayload = new JSONObject();
+                sessPayload.put("providerId", selectedProviderId);
+                sessPayload.put("workspaceId", selectedWorkspaceId);
+                sessPayload.put("limit", 15);
+                WatchTransport.RpcResult sessRes = transport.call(this, config, "list_sessions", sessPayload);
+                JSONArray sessions = sessRes.data instanceof JSONArray ? (JSONArray) sessRes.data : new JSONArray();
+
+                runOnUiThread(() -> {
+                    updateTransportBadge(sessRes.mode);
+                    renderSessions(sessions);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    updateTransportBadge(WatchTransport.Mode.OFFLINE);
+                    tvSessionsEmpty.setVisibility(View.VISIBLE);
+                    sessionsListContainer.removeAllViews();
+                });
+            }
+        });
+    }
+
+    private void renderSessions(JSONArray sessions) {
+        sessionsListContainer.removeAllViews();
+        if (sessions.length() == 0) {
+            tvSessionsEmpty.setVisibility(View.VISIBLE);
+            return;
+        }
+        tvSessionsEmpty.setVisibility(View.GONE);
+        for (int i = 0; i < sessions.length(); i++) {
+            JSONObject s = sessions.optJSONObject(i);
+            if (s == null) continue;
+            String sid = s.optString("id", "");
+            String title = s.optString("title", sid);
+            String summary = s.optString("summary", "");
+            String status = s.optString("status", "idle");
+            String source = s.optString("source", "cli");
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackgroundColor(ContextCompat.getColor(this, R.color.oled_card));
+            int pad = dp(10);
+            card.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(6);
+            card.setLayoutParams(lp);
+
+            TextView tvTitle = new TextView(this);
+            tvTitle.setText(title);
+            tvTitle.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvTitle.setTextSize(13f);
+            tvTitle.setMaxLines(2);
+
+            TextView tvMeta = new TextView(this);
+            tvMeta.setText(statusLabel(status) + " · " + source);
+            tvMeta.setTextColor(statusColor(status));
+            tvMeta.setTextSize(11f);
+
+            card.addView(tvTitle);
+            card.addView(tvMeta);
+
+            if (!summary.isEmpty()) {
+                TextView tvSum = new TextView(this);
+                tvSum.setText(summary);
+                tvSum.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+                tvSum.setTextSize(11f);
+                tvSum.setMaxLines(2);
+                card.addView(tvSum);
+            }
+
+            card.setOnClickListener(v -> openSession(sid));
+            sessionsListContainer.addView(card);
+        }
+    }
+
+    private void openPicker(PickerMode mode) {
+        activePickerMode = mode;
+        pickerContainer.removeAllViews();
+        if (mode == PickerMode.PROVIDERS) {
+            tvPickerTitle.setText(R.string.section_select_provider);
+            for (JSONObject p : cachedProviders) {
+                String id = p.optString("id");
+                String name = p.optString("name", id);
+                addPickerButton(name + " (" + id + ")", v -> {
+                    selectedProviderId = id;
+                    selectedWorkspaceId = "";
+                    selectedWorkspaceName = "";
+                    updateHeaderChips();
+                    backStack.clear();
+                    showScreen(Screen.HOME, false);
+                    refreshHomeData();
+                });
+            }
+        } else if (mode == PickerMode.WORKSPACES) {
+            tvPickerTitle.setText(R.string.section_select_workspace);
+            addPickerButton(getString(R.string.label_workspace_all), v -> {
+                selectedWorkspaceId = "";
+                selectedWorkspaceName = "";
+                updateHeaderChips();
+                backStack.clear();
+                showScreen(Screen.HOME, false);
+                refreshHomeData();
+            });
+            for (JSONObject w : cachedWorkspaces) {
+                String id = w.optString("id");
+                String name = w.optString("name", id);
+                addPickerButton(name, v -> {
+                    selectedWorkspaceId = id;
+                    selectedWorkspaceName = name;
+                    updateHeaderChips();
+                    backStack.clear();
+                    showScreen(Screen.HOME, false);
+                    refreshHomeData();
+                });
+            }
+        } else {
+            tvPickerTitle.setText(R.string.section_select_preset);
+            for (String preset : config.presets) {
+                addPickerButton(preset, v -> sendPromptText(preset, composeForExistingSession));
+            }
+        }
+        showScreen(Screen.PICKER, true);
+    }
+
+    private void addPickerButton(String label, View.OnClickListener listener) {
+        Button btn = new Button(this);
+        btn.setText(label);
+        btn.setAllCaps(false);
+        btn.setTextSize(12f);
+        btn.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+        btn.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.oled_card));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(6);
+        btn.setLayoutParams(lp);
+        btn.setOnClickListener(listener);
+        pickerContainer.addView(btn);
+    }
+
+    private void openSession(String sessionId) {
+        currentSessionId = sessionId;
+        showScreen(Screen.SESSION_DETAIL, true);
+        loadSessionMessages(sessionId, true);
+    }
+
+    private void loadSessionMessages(String sessionId, boolean showLoadingToast) {
+        if (sessionId == null || sessionId.isEmpty()) return;
+        mainHandler.removeCallbacks(pollSessionRunnable);
+        executor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("providerId", selectedProviderId);
+                payload.put("sessionId", sessionId);
+                payload.put("limit", 12);
+                payload.put("digest", config.aiDigestEnabled);
+                WatchTransport.RpcResult res = transport.call(this, config, "get_messages", payload);
+                JSONObject data = (JSONObject) res.data;
+                runOnUiThread(() -> {
+                    updateTransportBadge(res.mode);
+                    renderSessionDetail(data);
+                });
+            } catch (Exception e) {
+                if (showLoadingToast) {
+                    runOnUiThread(() -> Toast.makeText(
+                            this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_SHORT).show());
+                }
+            }
+        });
+    }
+
+    private void renderSessionDetail(JSONObject data) {
+        JSONObject session = data.optJSONObject("session");
+        if (session != null) {
+            currentSessionId = session.optString("id", currentSessionId);
+            tvSessionTitle.setText(session.optString("title", currentSessionId));
+            String status = session.optString("status", "idle");
+            tvSessionStatus.setText(statusLabel(status));
+            tvSessionStatus.setTextColor(statusColor(status));
+            boolean running = "running".equals(status);
+            btnSessionCancel.setVisibility(running && session.optBoolean("supports_cancel", false) ? View.VISIBLE : View.GONE);
+            if (running) {
+                mainHandler.postDelayed(pollSessionRunnable, 3000L);
+            }
+        }
+
+        turnsContainer.removeAllViews();
+        cardDigest.setVisibility(View.GONE);
+        digestQuickRepliesContainer.removeAllViews();
+
+        JSONArray msgs = data.optJSONArray("messages");
+        if (msgs == null) return;
+
+        for (int i = msgs.length() - 1; i >= 0; i--) {
+            JSONObject turn = msgs.optJSONObject(i);
+            if (turn == null) continue;
+            JSONObject digest = turn.optJSONObject("digest");
+            if (digest != null && cardDigest.getVisibility() == View.GONE) {
+                renderDigestCard(digest);
+            }
+
+            String role = turn.optString("role", "assistant");
+            String text = turn.optString("text", "");
+
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setBackgroundColor(ContextCompat.getColor(
+                    this, "user".equals(role) ? R.color.oled_card_user : R.color.oled_card));
+            int pad = dp(10);
+            card.setPadding(pad, pad, pad, pad);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(6);
+            card.setLayoutParams(lp);
+
+            TextView tvRole = new TextView(this);
+            tvRole.setText("user".equals(role) ? R.string.role_you : R.string.role_agent);
+            tvRole.setTextColor(ContextCompat.getColor(
+                    this, "user".equals(role) ? R.color.accent_cyan : R.color.accent_green));
+            tvRole.setTextSize(11f);
+
+            TextView tvBody = new TextView(this);
+            tvBody.setText(text);
+            tvBody.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvBody.setTextSize(12f);
+
+            card.addView(tvRole);
+            card.addView(tvBody);
+            turnsContainer.addView(card);
+        }
+    }
+
+    private void renderDigestCard(JSONObject digest) {
+        String summary = digest.optString("summary", "");
+        if (summary.isEmpty()) return;
+        cardDigest.setVisibility(View.VISIBLE);
+        StringBuilder sb = new StringBuilder(summary);
+        JSONArray bullets = digest.optJSONArray("bullets");
+        if (bullets != null) {
+            for (int i = 0; i < bullets.length(); i++) {
+                String b = bullets.optString(i, "").trim();
+                if (!b.isEmpty()) {
+                    sb.append("\n• ").append(b);
+                }
+            }
+        }
+        tvDigestSummary.setText(sb.toString());
+
+        JSONArray chips = digest.optJSONArray("quick_replies");
+        if (chips != null) {
+            for (int i = 0; i < chips.length(); i++) {
+                String reply = chips.optString(i, "").trim();
+                if (reply.isEmpty()) continue;
+                Button chip = new Button(this);
+                chip.setText(reply);
+                chip.setAllCaps(false);
+                chip.setTextSize(11f);
+                chip.setTextColor(ContextCompat.getColor(this, R.color.oled_black));
+                chip.setBackgroundTintList(ContextCompat.getColorStateList(this, R.color.accent_cyan));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+                lp.topMargin = dp(4);
+                chip.setLayoutParams(lp);
+                chip.setOnClickListener(v -> sendPromptText(reply, true));
+                digestQuickRepliesContainer.addView(chip);
+            }
+        }
+    }
+
+    private void openCompose(boolean forExistingSession) {
+        composeForExistingSession = forExistingSession;
+        tvComposeTitle.setText(forExistingSession ? R.string.btn_reply : R.string.btn_new_prompt);
+        etComposePrompt.setText("");
+        showScreen(Screen.COMPOSE, true);
+    }
+
+    private void launchVoiceInput() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.prompt_hint));
+        try {
+            speechLauncher.launch(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.msg_speech_unavailable, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void submitComposedPrompt() {
+        String text = etComposePrompt.getText().toString().trim();
+        if (text.isEmpty()) return;
+        sendPromptText(text, composeForExistingSession);
+    }
+
+    private void sendPromptText(String promptText, boolean toExistingSession) {
+        Toast.makeText(this, R.string.sending_prompt, Toast.LENGTH_SHORT).show();
+        executor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("providerId", selectedProviderId);
+                payload.put("prompt", promptText);
+                payload.put("mode", activeMode);
+                String action;
+                if (toExistingSession && !currentSessionId.isEmpty()) {
+                    action = "send_prompt";
+                    payload.put("sessionId", currentSessionId);
+                } else {
+                    action = "create_session";
+                    if (!selectedWorkspaceId.isEmpty()) {
+                        payload.put("workspaceId", selectedWorkspaceId);
+                    }
+                }
+                WatchTransport.RpcResult res = transport.call(this, config, action, payload);
+                JSONObject session = (JSONObject) res.data;
+                String sid = session.optString("id", currentSessionId);
+                runOnUiThread(() -> {
+                    updateTransportBadge(res.mode);
+                    Toast.makeText(this, R.string.msg_prompt_sent, Toast.LENGTH_SHORT).show();
+                    backStack.clear();
+                    backStack.push(Screen.HOME);
+                    currentSessionId = sid;
+                    showScreen(Screen.SESSION_DETAIL, false);
+                    loadSessionMessages(sid, false);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void cancelCurrentSession() {
+        if (currentSessionId.isEmpty()) return;
+        executor.execute(() -> {
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("providerId", selectedProviderId);
+                payload.put("sessionId", currentSessionId);
+                transport.call(this, config, "cancel_session", payload);
+                runOnUiThread(() -> {
+                    Toast.makeText(this, R.string.msg_cancel_sent, Toast.LENGTH_SHORT).show();
+                    loadSessionMessages(currentSessionId, false);
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private String statusLabel(String status) {
+        if ("running".equals(status)) return getString(R.string.status_running);
+        if ("error".equals(status)) return getString(R.string.status_error);
+        if ("cancelling".equals(status)) return getString(R.string.status_cancelling);
+        return getString(R.string.status_idle);
+    }
+
+    private int statusColor(String status) {
+        if ("running".equals(status)) return ContextCompat.getColor(this, R.color.accent_cyan);
+        if ("error".equals(status)) return ContextCompat.getColor(this, R.color.accent_red);
+        if ("cancelling".equals(status)) return ContextCompat.getColor(this, R.color.accent_amber);
+        return ContextCompat.getColor(this, R.color.accent_green);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 201);
+            }
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        WatchEventListenerService.setListener(this);
+        config = configStore.load();
+        updateAlertButtons();
+    }
+
+    @Override
+    protected void onPause() {
+        WatchEventListenerService.setListener(null);
+        mainHandler.removeCallbacks(pollSessionRunnable);
+        super.onPause();
+    }
+
+    @Override
+    public void onBridgeEvent(JSONObject event) {
+        runOnUiThread(() -> {
+            String sid = event.optString("session_id", "");
+            if (currentScreen == Screen.SESSION_DETAIL && sid.equals(currentSessionId)) {
+                loadSessionMessages(currentSessionId, false);
+            } else if (currentScreen == Screen.HOME) {
+                refreshHomeData();
+            }
+        });
+    }
+
+    @Override
+    public void onConfigSynced(WatchConfigStore.Config cfg) {
+        runOnUiThread(() -> {
+            config = cfg;
+            selectedProviderId = cfg.defaultProvider;
+            activeMode = cfg.defaultMode;
+            updateHeaderChips();
+            updateAlertButtons();
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null);
+        executor.shutdownNow();
+        super.onDestroy();
+    }
+}

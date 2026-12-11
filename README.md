@@ -1,0 +1,79 @@
+# WatchAgent
+
+Control AI coding agents and IDE sessions from your **Wear OS smartwatch**, relayed through your **Android phone** (or over **direct Wi-Fi fallback**) to a harness-agnostic **PC Bridge**.
+
+---
+
+## Architecture
+
+WatchAgent is split into three decoupled modules:
+
+1. **`pc-bridge/` (Python 3.11 · FastAPI · WebSocket · LangGraph)**
+   - Exposes a unified REST + WebSocket API (`/api/providers`, `/api/workspaces`, `/api/sessions`, `/api/sessions/{id}/prompt`, `/api/sessions/{id}/cancel`, `/ws`) backed by a pluggable `HarnessProvider` registry.
+   - **Included provider (`AntigravityProvider`):**
+     - Discovers running Antigravity Desktop Language Server instances via `~/.gemini/antigravity/daemon/hub_*.json` (`ConversationService`) and reads `transcript.jsonl` / `transcript_full.jsonl` turns.
+     - Runs interactive multi-turn CLI sessions with live NDJSON streaming (`agy -p ... --output-format stream-json --conversation <id>`), mode selection (`auto`, `accept-edits`, `plan`), and process cancellation.
+     - Supports seamless Desktop-to-CLI handoff when replying from the watch to an existing desktop session.
+   - **Optional AI Digest (`ai_digest.py` with LangGraph):**
+     - A compiled `StateGraph` (`classify_and_clean -> llm_digest | deterministic_digest`) that condenses long code-heavy replies into watch-sized summaries and 1-tap quick-reply chips (using `GEMINI_API_KEY` when enabled, or falling back deterministically with zero API calls).
+   - **Security & LAN Discovery:** Bearer token authentication via git-ignored `config.json`, UDP LAN discovery on port `47620`, and silent Windows background launcher (`run_silent.vbs`).
+
+2. **`app/` (Android Phone Companion & Relay · Java 17 · `com.nitsutech.watchagent`)**
+   - Bridges **Wear OS Wearable Data Layer** (`MessageClient` + `DataClient`) ↔ **PC Bridge** (`OkHttp` REST + persistent foreground `WebSocket`).
+   - One-tap UDP LAN discovery, provider/mode defaults, quick-prompt preset editor, and synced notification/vibration preferences (temporary mute timers, display duration, vibration patterns, event filters).
+
+3. **`wear/` (Wear OS Watch App · Java 17 · API 30+ · Pure OLED Dark)**
+   - Circular-screen native Java UI with rotary bezel scrolling and full `OnBackPressedDispatcher` back-stack navigation.
+   - Voice dictation and keyboard compose, synced quick presets, LangGraph digest cards with quick-reply chips, `AUTO`/`PLAN` mode toggle, session cancellation, and **direct Wi-Fi fallback** when the phone is out of range.
+   - Configurable wrist notifications & haptic patterns controllable directly from the watch or synced from the phone.
+
+---
+
+## Quick Start
+
+### 1. PC Bridge (`pc-bridge/`)
+
+```powershell
+cd pc-bridge
+py -3.11 -m venv .venv
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\python.exe -m watch_bridge.main
+```
+
+On first run, `pc-bridge/config.json` (git-ignored) is created automatically with a random `api_token`. Copy `api_token` into the WatchAgent Android companion app after tapping **Auto-Discover PC (LAN)**.
+
+- Optional LLM Watch Digest: set `GEMINI_API_KEY` in your environment or `gemini_api_key` in `pc-bridge/config.json`.
+- Silent Windows background start: double-click `pc-bridge/run_silent.vbs`.
+
+### 2. Android & Wear OS Apps (`:app` and `:wear`)
+
+Both modules must share the same `applicationId` (`com.nitsutech.watchagent`) and signing key so Wearable Data Layer messaging works.
+
+```powershell
+.\gradlew :app:assembleDebug :wear:assembleDebug
+```
+
+### 3. Tests & Audits
+
+```powershell
+# PC Bridge tests
+cd pc-bridge && .\.venv\Scripts\python.exe -m pytest tests -v
+
+# Android + Wear unit tests
+.\gradlew :app:testDebugUnitTest :wear:testDebugUnitTest
+
+# Layout & i18n parity audit (EN + ES)
+node scripts/test-ui-audit.js
+```
+
+---
+
+## Adding New Harness Providers
+
+Implement `HarnessProvider` in `pc-bridge/watch_bridge/providers/` and register it in `ProviderRegistry` inside `watch_bridge/main.py`—no changes are required in the Android or Wear OS apps.
+
+---
+
+## License
+
+[MIT](LICENSE)

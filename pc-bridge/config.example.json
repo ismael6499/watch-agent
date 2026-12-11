@@ -1,0 +1,14 @@
+{
+  "host": "0.0.0.0",
+  "port": 8765,
+  "discovery_port": 47620,
+  "api_token": "REPLACE_WITH_SECURE_RANDOM_TOKEN",
+  "default_provider": "antigravity",
+  "default_mode": "auto",
+  "ai_digest_enabled": true,
+  "ai_digest_min_chars": 280,
+  "gemini_api_key": "",
+  "gemini_model": "gemini-2.5-flash",
+  "workspace_roots": [],
+  "handoff_desktop_to_cli": true
+}

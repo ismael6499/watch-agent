@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchAgent</string>
+    <string name="subtitle_companion">Puente Wear OS ↔ PC IA</string>
+
+    <string name="tab_connection">Conexión</string>
+    <string name="tab_presets">Presets</string>
+    <string name="tab_alerts">Alertas</string>
+
+    <string name="status_bridge_label">Puente PC</string>
+    <string name="status_watch_label">Galaxy Watch</string>
+    <string name="status_connected">Conectado</string>
+    <string name="status_disconnected">Desconectado</string>
+    <string name="status_connecting">Conectando…</string>
+    <string name="status_watch_nodes">%1$d conectado (%2$s)</string>
+    <string name="status_watch_none">No se detectó reloj</string>
+
+    <string name="section_bridge_config">Configuración de PC Bridge</string>
+    <string name="hint_bridge_host">Host / IP LAN de la PC</string>
+    <string name="hint_bridge_port">Puerto (por defecto 8765)</string>
+    <string name="hint_bridge_token">API Bearer Token</string>
+    <string name="label_provider">Proveedor Harness por defecto</string>
+    <string name="label_default_mode">Modo de ejecución por defecto</string>
+    <string name="mode_auto">Auto (ejecuta herramientas y edita)</string>
+    <string name="mode_accept_edits">Aceptar ediciones</string>
+    <string name="mode_plan">Plan (solo lectura)</string>
+    <string name="switch_ai_digest">Activar resumen LangGraph para reloj</string>
+    <string name="switch_direct_wifi">Permitir fallback Wi-Fi directo en reloj</string>
+
+    <string name="btn_discover_lan">Buscar PC en LAN</string>
+    <string name="btn_test_connection">Probar</string>
+    <string name="btn_save_sync">Guardar y sincronizar al reloj</string>
+    <string name="btn_start_relay">Iniciar servicio Relay</string>
+    <string name="btn_stop_relay">Detener servicio Relay</string>
+
+    <string name="section_live_events">Eventos en vivo</string>
+    <string name="empty_events">Sin eventos todavía. Iniciá el relay o enviá un prompt desde el reloj.</string>
+
+    <string name="section_presets">Presets de prompts rápidos</string>
+    <string name="desc_presets">Los presets se sincronizan automáticamente con tu reloj para usarlos con un toque.</string>
+    <string name="hint_new_preset">Nuevo prompt rápido…</string>
+    <string name="btn_add_preset">Agregar</string>
+    <string name="btn_reset_presets">Restaurar predeterminados</string>
+    <string name="btn_delete_preset">Quitar</string>
+
+    <string name="section_notifications">Notificaciones y vibración</string>
+    <string name="switch_watch_notifications">Notificaciones en segundo plano (Reloj)</string>
+    <string name="switch_phone_notifications">Notificaciones en segundo plano (Celular)</string>
+    <string name="switch_vibration">Vibración háptica al alertar</string>
+    <string name="label_mute_status">Silenciar / No molestar</string>
+    <string name="mute_active">Activo (alertas habilitadas)</string>
+    <string name="mute_until">Silenciado por %1$d min</string>
+    <string name="mute_indefinite">Silenciado hasta reactivar</string>
+    <string name="btn_mute_15m">15m</string>
+    <string name="btn_mute_30m">30m</string>
+    <string name="btn_mute_1h">1h</string>
+    <string name="btn_mute_forever">Hasta reactivar</string>
+    <string name="btn_unmute">Reactivar alertas</string>
+
+    <string name="label_notify_timeout">Duración de la notificación</string>
+    <string name="timeout_10s">10 segundos</string>
+    <string name="timeout_30s">30 segundos</string>
+    <string name="timeout_60s">60 segundos</string>
+    <string name="timeout_persistent">Persistente</string>
+
+    <string name="label_vibration_pattern">Patrón de vibración</string>
+    <string name="vib_gentle">Pulso suave</string>
+    <string name="vib_double">Pulso doble</string>
+    <string name="vib_strong">Alerta fuerte</string>
+
+    <string name="label_notify_events">Cuándo notificar</string>
+    <string name="events_finish_error">Solo al finalizar o fallar</string>
+    <string name="events_all">Todo progreso y cambio de estado</string>
+
+    <string name="msg_discovered">PC Bridge encontrado en %1$s:%2$d</string>
+    <string name="msg_discover_failed">No se encontró PC Bridge en la LAN. Revisá firewall y puerto 47620.</string>
+    <string name="msg_test_ok">¡Conectado! Proveedores: %1$s</string>
+    <string name="msg_test_failed">Error de conexión: %1$s</string>
+    <string name="msg_saved_synced">Guardado y sincronizado con el reloj</string>
+    <string name="msg_saved_local">Guardado localmente (reloj desconectado)</string>
+
+    <string name="notif_channel_relay">Servicio Relay</string>
+    <string name="notif_channel_events">Alertas de Agentes</string>
+    <string name="notif_relay_title">WatchAgent Relay activo</string>
+    <string name="notif_relay_text">Conectando PC Bridge ↔ Galaxy Watch</string>
+    <string name="notif_agent_done_title">Agente terminó: %1$s</string>
+    <string name="notif_agent_error_title">Error en agente: %1$s</string>
+    <string name="notif_agent_status_title">Actualización: %1$s</string>
+</resources>
