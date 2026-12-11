@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
+import os
+import subprocess
+import sys
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -126,6 +130,40 @@ def create_app(
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
         return {"ok": True, "service": "watchagent-bridge", "version": __version__}
+
+    def _spawn_restarted_bridge() -> None:
+        from watch_bridge.config import BRIDGE_DIR
+
+        flags = 0
+        if sys.platform == "win32":
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+        delay_launcher = (
+            "import subprocess, sys, time; "
+            "time.sleep(1.2); "
+            f"subprocess.Popen([sys.executable, '-m', 'watch_bridge.main'], cwd=sys.argv[1], creationflags={flags})"
+        )
+        cmd = [sys.executable, "-c", delay_launcher, str(BRIDGE_DIR)]
+        kwargs: dict[str, Any] = {"cwd": str(BRIDGE_DIR), "close_fds": True}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = flags
+        else:
+            kwargs["start_new_session"] = True
+        subprocess.Popen(cmd, **kwargs)
+
+    async def _delayed_restart() -> None:
+        await asyncio.sleep(0.3)
+        if discovery_service is not None:
+            await discovery_service.stop()
+        await prov_registry.shutdown_all()
+        _spawn_restarted_bridge()
+        os._exit(0)
+
+    app.state.schedule_restart = lambda: asyncio.create_task(_delayed_restart())
+
+    @app.post("/api/server/restart", dependencies=[Depends(require_bearer)])
+    async def restart_server() -> dict[str, Any]:
+        app.state.schedule_restart()
+        return {"ok": True, "restarting": True, "message": "PC Bridge restarting"}
 
     @app.get("/api/info", dependencies=[Depends(require_bearer)])
     async def bridge_info() -> dict[str, Any]:

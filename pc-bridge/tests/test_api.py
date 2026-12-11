@@ -122,3 +122,15 @@ def test_websocket_auth_and_ping() -> None:
         assert hello["type"] == "bridge.connected"
         ws.send_text("ping")
         assert ws.receive_json()["type"] == "pong"
+
+
+def test_server_restart_requires_auth_and_triggers_hook() -> None:
+    client, headers = _build_client()
+    assert client.post("/api/server/restart").status_code == 401
+
+    called = {"count": 0}
+    client.app.state.schedule_restart = lambda: called.__setitem__("count", called["count"] + 1)
+    resp = client.post("/api/server/restart", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["restarting"] is True
+    assert called["count"] == 1

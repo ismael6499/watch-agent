@@ -45,6 +45,7 @@ On first run, `pc-bridge/config.json` (git-ignored) is created automatically wit
 
 - Optional LLM Watch Digest: set `GEMINI_API_KEY` in your environment or `gemini_api_key` in `pc-bridge/config.json`.
 - Silent Windows background start: double-click `pc-bridge/run_silent.vbs`.
+- Remote self-restart: `POST http://127.0.0.1:8765/api/server/restart` with `Authorization: Bearer <token>`.
 
 ### 2. Android & Wear OS Apps (`:app` and `:wear`)
 
