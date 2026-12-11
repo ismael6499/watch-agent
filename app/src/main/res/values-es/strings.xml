@@ -4,8 +4,24 @@
     <string name="subtitle_companion">Puente Wear OS ↔ PC IA</string>
 
     <string name="tab_connection">Conexión</string>
+    <string name="tab_chats">Chats</string>
     <string name="tab_presets">Presets</string>
     <string name="tab_alerts">Alertas</string>
+
+    <string name="section_chats">Sesiones de Agentes</string>
+    <string name="btn_refresh_chats">Actualizar</string>
+    <string name="btn_new_chat">Nuevo Prompt</string>
+    <string name="btn_back_chats">← Sesiones</string>
+    <string name="btn_cancel_chat">Cancelar</string>
+    <string name="btn_send_prompt">Enviar</string>
+    <string name="btn_toggle_digest_show">Ver resumen</string>
+    <string name="btn_toggle_digest_hide">Ocultar resumen</string>
+    <string name="hint_chat_prompt">Escribí un prompt o respuesta…</string>
+    <string name="empty_chats">Sin sesiones. Conectá con PC Bridge y tocá Actualizar.</string>
+    <string name="role_you">Vos</string>
+    <string name="role_agent">Agente</string>
+    <string name="msg_prompt_sent_phone">Prompt enviado</string>
+    <string name="msg_cancel_sent_phone">Cancelación solicitada</string>
 
     <string name="status_bridge_label">Puente PC</string>
     <string name="status_watch_label">Galaxy Watch</string>

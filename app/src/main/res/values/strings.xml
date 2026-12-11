@@ -4,8 +4,24 @@
     <string name="subtitle_companion">Wear OS ↔ PC AI Bridge</string>
 
     <string name="tab_connection">Connection</string>
+    <string name="tab_chats">Chats</string>
     <string name="tab_presets">Presets</string>
     <string name="tab_alerts">Alerts</string>
+
+    <string name="section_chats">Agent Sessions</string>
+    <string name="btn_refresh_chats">Refresh</string>
+    <string name="btn_new_chat">New Prompt</string>
+    <string name="btn_back_chats">← Sessions</string>
+    <string name="btn_cancel_chat">Cancel Run</string>
+    <string name="btn_send_prompt">Send</string>
+    <string name="btn_toggle_digest_show">Show Digest</string>
+    <string name="btn_toggle_digest_hide">Hide Digest</string>
+    <string name="hint_chat_prompt">Write a prompt or follow-up…</string>
+    <string name="empty_chats">No sessions loaded. Connect to PC Bridge and tap Refresh.</string>
+    <string name="role_you">You</string>
+    <string name="role_agent">Agent</string>
+    <string name="msg_prompt_sent_phone">Prompt sent</string>
+    <string name="msg_cancel_sent_phone">Cancellation requested</string>
 
     <string name="status_bridge_label">PC Bridge</string>
     <string name="status_watch_label">Galaxy Watch</string>

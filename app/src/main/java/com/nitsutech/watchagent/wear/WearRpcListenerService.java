@@ -1,10 +1,13 @@
 package com.nitsutech.watchagent.wear;
 
+import android.content.Intent;
+
 import com.google.android.gms.wearable.MessageEvent;
 import com.google.android.gms.wearable.WearableListenerService;
 import com.nitsutech.watchagent.data.ConfigRepository;
 import com.nitsutech.watchagent.model.WatchAgentConfig;
 import com.nitsutech.watchagent.net.BridgeClient;
+import com.nitsutech.watchagent.service.BridgeRelayService;
 
 import org.json.JSONObject;
 
@@ -47,7 +50,18 @@ public class WearRpcListenerService extends WearableListenerService {
             WatchAgentConfig cfg = repo.load();
 
             if ("update_settings".equals(action)) {
+                boolean prevRelay = cfg.relayEnabled;
                 WatchAgentConfig updated = applySettingsPatch(cfg, payload);
+                if (payload.has("relayEnabled")) {
+                    boolean wantRelay = updated.relayEnabled;
+                    if (wantRelay && !BridgeRelayService.isRunning) {
+                        startForegroundService(new Intent(this, BridgeRelayService.class));
+                    } else if (!wantRelay && BridgeRelayService.isRunning) {
+                        stopService(new Intent(this, BridgeRelayService.class));
+                    } else if (prevRelay != wantRelay && !wantRelay) {
+                        stopService(new Intent(this, BridgeRelayService.class));
+                    }
+                }
                 repo.save(updated);
                 WearDataSync.syncConfigToWatchBlocking(this, updated);
                 response.put("reqId", reqId);
@@ -101,6 +115,15 @@ public class WearRpcListenerService extends WearableListenerService {
         }
         if (patch.has("defaultProvider")) {
             cfg.defaultProvider = patch.optString("defaultProvider", cfg.defaultProvider);
+        }
+        if (patch.has("aiDigestEnabled")) {
+            cfg.aiDigestEnabled = patch.optBoolean("aiDigestEnabled", cfg.aiDigestEnabled);
+        }
+        if (patch.has("directWifiEnabled")) {
+            cfg.directWifiEnabled = patch.optBoolean("directWifiEnabled", cfg.directWifiEnabled);
+        }
+        if (patch.has("relayEnabled")) {
+            cfg.relayEnabled = patch.optBoolean("relayEnabled", cfg.relayEnabled);
         }
         return cfg;
     }

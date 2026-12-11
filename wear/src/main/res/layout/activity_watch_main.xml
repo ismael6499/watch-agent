@@ -439,11 +439,40 @@
                 android:textSize="11sp" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnTogglePhoneRelay"
+                style="@style/WearPillCyan"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="5dp"
+                android:text="@string/label_relay_off" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnTestBridge"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="8dp"
+                android:text="@string/btn_test_bridge"
+                android:textColor="@color/accent_cyan" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnToggleWatchNotifs"
                 style="@style/WearPillCard"
                 android:layout_width="match_parent"
                 android:layout_marginBottom="5dp"
                 android:text="@string/label_notifs_on" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnTogglePhoneNotifs"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="5dp"
+                android:text="@string/label_phone_notifs_on" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnToggleAiDigest"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="5dp"
+                android:text="@string/label_ai_digest_on" />
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnToggleWatchVib"

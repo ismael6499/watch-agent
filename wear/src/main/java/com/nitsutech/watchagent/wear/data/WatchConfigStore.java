@@ -33,6 +33,7 @@ public class WatchConfigStore {
         public String defaultMode = "auto";
         public boolean aiDigestEnabled = true;
         public boolean directWifiEnabled = true;
+        public boolean relayEnabled = false;
         public List<String> presets = new ArrayList<>(Arrays.asList(
                 "Summarize current status",
                 "Run tests and report failures",
@@ -42,6 +43,7 @@ public class WatchConfigStore {
         ));
 
         public boolean watchNotificationsEnabled = true;
+        public boolean phoneNotificationsEnabled = true;
         public boolean vibrationEnabled = true;
         public long muteUntilMs = 0L;
         public int notifyTimeoutSec = 30;
@@ -76,12 +78,14 @@ public class WatchConfigStore {
                 obj.put("defaultMode", defaultMode);
                 obj.put("aiDigestEnabled", aiDigestEnabled);
                 obj.put("directWifiEnabled", directWifiEnabled);
+                obj.put("relayEnabled", relayEnabled);
                 JSONArray arr = new JSONArray();
                 for (String p : presets) {
                     arr.put(p);
                 }
                 obj.put("presets", arr);
                 obj.put("watchNotificationsEnabled", watchNotificationsEnabled);
+                obj.put("phoneNotificationsEnabled", phoneNotificationsEnabled);
                 obj.put("vibrationEnabled", vibrationEnabled);
                 obj.put("muteUntilMs", muteUntilMs);
                 obj.put("notifyTimeoutSec", notifyTimeoutSec);
@@ -104,6 +108,7 @@ public class WatchConfigStore {
             c.defaultMode = obj.optString("defaultMode", "auto");
             c.aiDigestEnabled = obj.optBoolean("aiDigestEnabled", true);
             c.directWifiEnabled = obj.optBoolean("directWifiEnabled", true);
+            c.relayEnabled = obj.optBoolean("relayEnabled", false);
             JSONArray arr = obj.optJSONArray("presets");
             if (arr != null && arr.length() > 0) {
                 List<String> list = new ArrayList<>();
@@ -118,6 +123,7 @@ public class WatchConfigStore {
                 }
             }
             c.watchNotificationsEnabled = obj.optBoolean("watchNotificationsEnabled", true);
+            c.phoneNotificationsEnabled = obj.optBoolean("phoneNotificationsEnabled", true);
             c.vibrationEnabled = obj.optBoolean("vibrationEnabled", true);
             c.muteUntilMs = obj.optLong("muteUntilMs", 0L);
             c.notifyTimeoutSec = obj.optInt("notifyTimeoutSec", 30);

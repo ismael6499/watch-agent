@@ -20,12 +20,13 @@ WatchAgent is split into three decoupled modules:
 
 2. **`app/` (Android Phone Companion & Relay · Java 17 · `com.nitsutech.watchagent`)**
    - Bridges **Wear OS Wearable Data Layer** (`MessageClient` + `DataClient`) ↔ **PC Bridge** (`OkHttp` REST + persistent foreground `WebSocket`).
+   - Full mobile **Chats** tab to browse all desktop & CLI sessions, read responses, send new prompts or follow-ups, and cancel active runs right from your phone.
    - One-tap UDP LAN discovery, provider/mode defaults, quick-prompt preset editor, and synced notification/vibration preferences (temporary mute timers, display duration, vibration patterns, event filters).
 
 3. **`wear/` (Wear OS Watch App · Java 17 · API 30+ · Pure OLED Dark)**
    - Circular-screen native Java UI with rotary bezel scrolling and full `OnBackPressedDispatcher` back-stack navigation.
-   - Voice dictation and keyboard compose, synced quick presets, LangGraph digest cards with quick-reply chips, `AUTO`/`PLAN` mode toggle, session cancellation, and **direct Wi-Fi fallback** when the phone is out of range.
-   - Configurable wrist notifications & haptic patterns controllable directly from the watch or synced from the phone.
+   - Voice dictation and keyboard compose, synced quick presets, collapsible LangGraph digest cards (`Show Digest` / `Hide Digest`), `AUTO`/`PLAN`/`EDITS` mode toggle, session cancellation, and **direct Wi-Fi fallback** when the phone is out of range.
+   - Remote Phone Relay ON/OFF control, bridge ping test, and configurable wrist notifications & haptic patterns directly from the watch or synced from the phone.
 
 ---
 

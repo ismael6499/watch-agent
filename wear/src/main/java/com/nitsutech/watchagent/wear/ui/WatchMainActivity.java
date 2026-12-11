@@ -113,7 +113,11 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private Button btnComposeSend;
 
     private TextView tvWatchMuteLabel;
+    private Button btnTogglePhoneRelay;
+    private Button btnTestBridge;
     private Button btnToggleWatchNotifs;
+    private Button btnTogglePhoneNotifs;
+    private Button btnToggleAiDigest;
     private Button btnToggleWatchVib;
     private Button btnCycleTimeout;
     private Button btnCycleVibPattern;
@@ -207,7 +211,11 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         btnComposeSend = findViewById(R.id.btnComposeSend);
 
         tvWatchMuteLabel = findViewById(R.id.tvWatchMuteLabel);
+        btnTogglePhoneRelay = findViewById(R.id.btnTogglePhoneRelay);
+        btnTestBridge = findViewById(R.id.btnTestBridge);
         btnToggleWatchNotifs = findViewById(R.id.btnToggleWatchNotifs);
+        btnTogglePhoneNotifs = findViewById(R.id.btnTogglePhoneNotifs);
+        btnToggleAiDigest = findViewById(R.id.btnToggleAiDigest);
         btnToggleWatchVib = findViewById(R.id.btnToggleWatchVib);
         btnCycleTimeout = findViewById(R.id.btnCycleTimeout);
         btnCycleVibPattern = findViewById(R.id.btnCycleVibPattern);
@@ -316,8 +324,21 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         findViewById(R.id.btnComposeVoice).setOnClickListener(v -> launchVoiceInput());
         btnComposeSend.setOnClickListener(v -> submitComposedPrompt());
 
+        btnTogglePhoneRelay.setOnClickListener(v -> {
+            config.relayEnabled = !config.relayEnabled;
+            persistAndSyncSettings();
+        });
+        btnTestBridge.setOnClickListener(v -> testBridgeFromWatch());
         btnToggleWatchNotifs.setOnClickListener(v -> {
             config.watchNotificationsEnabled = !config.watchNotificationsEnabled;
+            persistAndSyncSettings();
+        });
+        btnTogglePhoneNotifs.setOnClickListener(v -> {
+            config.phoneNotificationsEnabled = !config.phoneNotificationsEnabled;
+            persistAndSyncSettings();
+        });
+        btnToggleAiDigest.setOnClickListener(v -> {
+            config.aiDigestEnabled = !config.aiDigestEnabled;
             persistAndSyncSettings();
         });
         btnToggleWatchVib.setOnClickListener(v -> {
@@ -354,8 +375,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         });
         btnToggleDirectWifi.setOnClickListener(v -> {
             config.directWifiEnabled = !config.directWifiEnabled;
-            configStore.save(config);
-            updateAlertButtons();
+            persistAndSyncSettings();
         });
 
         findViewById(R.id.btnWatchMute15).setOnClickListener(v -> setMuteMinutes(15));
@@ -381,7 +401,11 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         updateAlertButtons();
         JSONObject patch = new JSONObject();
         try {
+            patch.put("relayEnabled", config.relayEnabled);
             patch.put("watchNotificationsEnabled", config.watchNotificationsEnabled);
+            patch.put("phoneNotificationsEnabled", config.phoneNotificationsEnabled);
+            patch.put("aiDigestEnabled", config.aiDigestEnabled);
+            patch.put("directWifiEnabled", config.directWifiEnabled);
             patch.put("vibrationEnabled", config.vibrationEnabled);
             patch.put("muteUntilMs", config.muteUntilMs);
             patch.put("notifyTimeoutSec", config.notifyTimeoutSec);
@@ -395,7 +419,26 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
             try {
                 transport.call(this, config, "update_settings", patch);
                 runOnUiThread(() -> Toast.makeText(this, R.string.msg_settings_saved, Toast.LENGTH_SHORT).show());
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(
+                        this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void testBridgeFromWatch() {
+        executor.execute(() -> {
+            try {
+                WatchTransport.RpcResult res = transport.call(this, config, "ping", new JSONObject());
+                runOnUiThread(() -> {
+                    updateTransportBadge(res.mode);
+                    Toast.makeText(this, R.string.msg_bridge_ok, Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    updateTransportBadge(WatchTransport.Mode.OFFLINE);
+                    Toast.makeText(this, getString(R.string.msg_error_prefix, e.getMessage()), Toast.LENGTH_LONG).show();
+                });
             }
         });
     }
@@ -457,7 +500,13 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
             tvWatchMuteLabel.setTextColor(ContextCompat.getColor(this, R.color.accent_green));
         }
 
+        btnTogglePhoneRelay.setText(config.relayEnabled ? R.string.label_relay_on : R.string.label_relay_off);
+        btnTogglePhoneRelay.setBackgroundResource(config.relayEnabled ? R.drawable.bg_pill_green : R.drawable.bg_pill_card);
+        btnTogglePhoneRelay.setTextColor(ContextCompat.getColor(
+                this, config.relayEnabled ? R.color.oled_black : R.color.text_primary));
         btnToggleWatchNotifs.setText(config.watchNotificationsEnabled ? R.string.label_notifs_on : R.string.label_notifs_off);
+        btnTogglePhoneNotifs.setText(config.phoneNotificationsEnabled ? R.string.label_phone_notifs_on : R.string.label_phone_notifs_off);
+        btnToggleAiDigest.setText(config.aiDigestEnabled ? R.string.label_ai_digest_on : R.string.label_ai_digest_off);
         btnToggleWatchVib.setText(config.vibrationEnabled ? R.string.label_vib_on : R.string.label_vib_off);
         btnToggleDirectWifi.setText(config.directWifiEnabled ? R.string.label_direct_wifi_on : R.string.label_direct_wifi_off);
 

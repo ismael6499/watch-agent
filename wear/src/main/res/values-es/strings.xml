@@ -45,13 +45,21 @@
     <string name="status_error">error</string>
     <string name="status_cancelling">cancelando</string>
 
-    <string name="section_alerts_watch">Alertas y Sonido</string>
-    <string name="label_notifs_on">Alertas: SÍ</string>
-    <string name="label_notifs_off">Alertas: NO</string>
+    <string name="section_alerts_watch">Ajustes y Alertas</string>
+    <string name="label_relay_on">Relay Celular: SÍ</string>
+    <string name="label_relay_off">Relay Celular: NO</string>
+    <string name="label_notifs_on">Alertas Reloj: SÍ</string>
+    <string name="label_notifs_off">Alertas Reloj: NO</string>
+    <string name="label_phone_notifs_on">Alertas Celular: SÍ</string>
+    <string name="label_phone_notifs_off">Alertas Celular: NO</string>
+    <string name="label_ai_digest_on">Resumen IA: SÍ</string>
+    <string name="label_ai_digest_off">Resumen IA: NO</string>
     <string name="label_vib_on">Vibración: SÍ</string>
     <string name="label_vib_off">Vibración: NO</string>
     <string name="label_direct_wifi_on">Wi-Fi Directo: SÍ</string>
     <string name="label_direct_wifi_off">Wi-Fi Directo: NO</string>
+    <string name="btn_test_bridge">Probar PC Bridge</string>
+    <string name="msg_bridge_ok">¡PC Bridge conectado!</string>
     <string name="mute_active">Activo</string>
     <string name="mute_15m">Silenciar 15m</string>
     <string name="mute_30m">Silenciar 30m</string>

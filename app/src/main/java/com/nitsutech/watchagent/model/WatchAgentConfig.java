@@ -30,6 +30,7 @@ public class WatchAgentConfig {
     public String defaultMode = DEFAULT_MODE;
     public boolean aiDigestEnabled = true;
     public boolean directWifiEnabled = true;
+    public boolean relayEnabled = false;
     public List<String> presets = defaultPresets();
 
     // Notification & vibration controls (synced across Phone & Watch)
@@ -94,6 +95,7 @@ public class WatchAgentConfig {
             obj.put("defaultMode", defaultMode);
             obj.put("aiDigestEnabled", aiDigestEnabled);
             obj.put("directWifiEnabled", directWifiEnabled);
+            obj.put("relayEnabled", relayEnabled);
             JSONArray arr = new JSONArray();
             for (String p : presets) {
                 arr.put(p);
@@ -123,6 +125,7 @@ public class WatchAgentConfig {
         cfg.defaultMode = obj.optString("defaultMode", DEFAULT_MODE);
         cfg.aiDigestEnabled = obj.optBoolean("aiDigestEnabled", true);
         cfg.directWifiEnabled = obj.optBoolean("directWifiEnabled", true);
+        cfg.relayEnabled = obj.optBoolean("relayEnabled", false);
         JSONArray arr = obj.optJSONArray("presets");
         if (arr != null && arr.length() > 0) {
             List<String> list = new ArrayList<>();

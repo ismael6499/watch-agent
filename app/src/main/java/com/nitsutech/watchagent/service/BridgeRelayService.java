@@ -53,6 +53,13 @@ public class BridgeRelayService extends Service {
         super.onCreate();
         isRunning = true;
         startForeground(NotificationHelper.RELAY_NOTIFICATION_ID, NotificationHelper.buildRelayNotification(this));
+        ConfigRepository repo = new ConfigRepository(this);
+        WatchAgentConfig cfg = repo.load();
+        if (!cfg.relayEnabled) {
+            cfg.relayEnabled = true;
+            repo.save(cfg);
+            executor.execute(() -> WearDataSync.syncConfigToWatchBlocking(this, cfg));
+        }
     }
 
     @Override
@@ -153,6 +160,13 @@ public class BridgeRelayService extends Service {
         mainHandler.removeCallbacksAndMessages(null);
         if (webSocket != null) {
             webSocket.close(1000, "Stopped");
+        }
+        ConfigRepository repo = new ConfigRepository(this);
+        WatchAgentConfig cfg = repo.load();
+        if (cfg.relayEnabled) {
+            cfg.relayEnabled = false;
+            repo.save(cfg);
+            new Thread(() -> WearDataSync.syncConfigToWatchBlocking(getApplicationContext(), cfg)).start();
         }
         executor.shutdownNow();
         super.onDestroy();

@@ -45,13 +45,21 @@
     <string name="status_error">error</string>
     <string name="status_cancelling">cancelling</string>
 
-    <string name="section_alerts_watch">Alert Settings</string>
-    <string name="label_notifs_on">Alerts: ON</string>
-    <string name="label_notifs_off">Alerts: OFF</string>
+    <string name="section_alerts_watch">Settings &amp; Alerts</string>
+    <string name="label_relay_on">Phone Relay: ON</string>
+    <string name="label_relay_off">Phone Relay: OFF</string>
+    <string name="label_notifs_on">Watch Alerts: ON</string>
+    <string name="label_notifs_off">Watch Alerts: OFF</string>
+    <string name="label_phone_notifs_on">Phone Alerts: ON</string>
+    <string name="label_phone_notifs_off">Phone Alerts: OFF</string>
+    <string name="label_ai_digest_on">AI Digest: ON</string>
+    <string name="label_ai_digest_off">AI Digest: OFF</string>
     <string name="label_vib_on">Vibration: ON</string>
     <string name="label_vib_off">Vibration: OFF</string>
     <string name="label_direct_wifi_on">Direct Wi-Fi: ON</string>
     <string name="label_direct_wifi_off">Direct Wi-Fi: OFF</string>
+    <string name="btn_test_bridge">Test PC Bridge</string>
+    <string name="msg_bridge_ok">Bridge connected!</string>
     <string name="mute_active">Active</string>
     <string name="mute_15m">Mute 15m</string>
     <string name="mute_30m">Mute 30m</string>
