@@ -297,10 +297,6 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
     private void setupListeners() {
         findViewById(R.id.btnNewPrompt).setOnClickListener(v -> openCompose(false));
-        findViewById(R.id.btnOpenPresets).setOnClickListener(v -> {
-            composeForExistingSession = false;
-            openPicker(PickerMode.PRESETS);
-        });
         btnProviderChip.setOnClickListener(v -> openPicker(PickerMode.PROVIDERS));
         btnWorkspaceChip.setOnClickListener(v -> openPicker(PickerMode.WORKSPACES));
         btnModeChip.setOnClickListener(v -> cycleMode());
@@ -329,6 +325,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         });
 
         findViewById(R.id.btnComposeVoice).setOnClickListener(v -> launchVoiceInput());
+        findViewById(R.id.btnComposePresets).setOnClickListener(v -> openPicker(PickerMode.PRESETS));
         btnComposeSend.setOnClickListener(v -> submitComposedPrompt());
 
         btnTogglePhoneRelay.setOnClickListener(v -> {
