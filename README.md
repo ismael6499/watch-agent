@@ -47,7 +47,7 @@ On first run, `pc-bridge/config.json` (git-ignored) is created automatically wit
 - Optional LLM Watch Digest: set `GEMINI_API_KEY` in your environment or `gemini_api_key` in `pc-bridge/config.json`.
 - Silent Windows background start: double-click `pc-bridge/run_silent.vbs`.
 - Remote self-restart: `POST http://127.0.0.1:8765/api/server/restart` with `Authorization: Bearer <token>`.
-- Install IDE listener skill (`watchagent-listen` for Antigravity, Cursor, Claude Code, Codex):
+- Install IDE listener skill (`watchagent-listen`) and passive context-sync rule for Antigravity, Cursor, Claude Code, and Codex:
   ```powershell
   python scripts/install_skills.py
   ```
