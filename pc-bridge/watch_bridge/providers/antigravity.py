@@ -59,6 +59,7 @@ class _ActiveCliRun:
     title: str = ""
     workspace_id: str = ""
     workspace_name: str = ""
+    parent_session_id: str = ""
     mode: str = "auto"
     model: str = ""
     prompt: str = ""
@@ -370,6 +371,7 @@ class AntigravityProvider(HarnessProvider):
                     source="cli",
                     workspace_id=run.workspace_id,
                     workspace_name=run.workspace_name,
+                    parent_session_id=run.parent_session_id,
                     model=run.model,
                     mode=run.mode,
                     supports_followup=True,
@@ -464,6 +466,7 @@ class AntigravityProvider(HarnessProvider):
                 source="cli",
                 workspace_id=run.workspace_id,
                 workspace_name=run.workspace_name,
+                parent_session_id=run.parent_session_id,
                 model=run.model,
                 mode=run.mode,
                 supports_followup=True,
@@ -604,6 +607,7 @@ class AntigravityProvider(HarnessProvider):
                 prompt=handoff_prompt,
                 resume_id=None,
                 workspace_id=session.workspace_id or None,
+                parent_session_id=session_id,
                 mode=effective_mode,
                 model=effective_model,
                 title=f"{session.title} (Watch)",
@@ -669,6 +673,7 @@ class AntigravityProvider(HarnessProvider):
         mode: str,
         model: str | None,
         title: str | None,
+        parent_session_id: str = "",
     ) -> SessionInfo:
         agy_exe = self.find_agy_executable()
         if not agy_exe:
@@ -705,6 +710,7 @@ class AntigravityProvider(HarnessProvider):
             title=title or prompt[:56],
             workspace_id=workspace_id or "",
             workspace_name=ws_name,
+            parent_session_id=parent_session_id,
             mode=mode,
             model=model or "",
             prompt=prompt,
@@ -731,6 +737,7 @@ class AntigravityProvider(HarnessProvider):
             source="cli",
             workspace_id=run.workspace_id,
             workspace_name=run.workspace_name,
+            parent_session_id=run.parent_session_id,
             model=run.model,
             mode=run.mode,
             supports_followup=True,
@@ -812,6 +819,8 @@ class AntigravityProvider(HarnessProvider):
                     "session.completed",
                     {
                         "session_id": run.session_id,
+                        "parent_session_id": run.parent_session_id,
+                        "workspace_id": run.workspace_id,
                         "status": "idle",
                         "cancelled": False,
                         "title": run.title,

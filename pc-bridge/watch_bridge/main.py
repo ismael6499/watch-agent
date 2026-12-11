@@ -60,25 +60,75 @@ class WebSocketManager:
         if websocket in self._connections:
             self._connections.remove(websocket)
 
-    def recent_events(self, since: int = 0, limit: int = 50) -> tuple[int, list[dict[str, Any]]]:
-        items = [ev for ev in self._history if int(ev.get("seq", 0)) > since]
+    def _matches_filter(
+        self,
+        ev: dict[str, Any],
+        since: int,
+        workspace_id: str | None = None,
+        parent_session_id: str | None = None,
+    ) -> bool:
+        if int(ev.get("seq", 0)) <= since:
+            return False
+        sess = ev.get("session") if isinstance(ev.get("session"), dict) else {}
+        ev_ws = str(ev.get("workspace_id") or sess.get("workspace_id") or "")
+        ev_parent = str(ev.get("parent_session_id") or sess.get("parent_session_id") or "")
+        if parent_session_id and ev_parent != parent_session_id:
+            return False
+        if workspace_id and ev_ws.lower() != workspace_id.lower():
+            return False
+        return True
+
+    def recent_events(
+        self,
+        since: int = 0,
+        limit: int = 50,
+        workspace_id: str | None = None,
+        parent_session_id: str | None = None,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        items = [
+            ev
+            for ev in self._history
+            if self._matches_filter(ev, since, workspace_id=workspace_id, parent_session_id=parent_session_id)
+        ]
         if limit > 0 and len(items) > limit:
             items = items[-limit:]
         return self._seq, items
 
-    async def wait_for_events(self, since: int = 0, timeout: float = 20.0, limit: int = 50) -> tuple[int, list[dict[str, Any]]]:
-        latest, items = self.recent_events(since=since, limit=limit)
+    async def wait_for_events(
+        self,
+        since: int = 0,
+        timeout: float = 20.0,
+        limit: int = 50,
+        workspace_id: str | None = None,
+        parent_session_id: str | None = None,
+    ) -> tuple[int, list[dict[str, Any]]]:
+        latest, items = self.recent_events(
+            since=since, limit=limit, workspace_id=workspace_id, parent_session_id=parent_session_id
+        )
         if items:
             return latest, items
-        async with self._event_notify:
-            try:
-                await asyncio.wait_for(
-                    self._event_notify.wait_for(lambda: self._seq > since),
-                    timeout=max(0.5, min(timeout, 60.0)),
-                )
-            except asyncio.TimeoutError:
-                pass
-        return self.recent_events(since=since, limit=limit)
+        deadline = asyncio.get_running_loop().time() + max(0.5, min(timeout, 60.0))
+        while True:
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                break
+            cur_seq = self._seq
+            async with self._event_notify:
+                try:
+                    await asyncio.wait_for(
+                        self._event_notify.wait_for(lambda: self._seq > cur_seq),
+                        timeout=remaining,
+                    )
+                except asyncio.TimeoutError:
+                    break
+            latest, items = self.recent_events(
+                since=since, limit=limit, workspace_id=workspace_id, parent_session_id=parent_session_id
+            )
+            if items:
+                return latest, items
+        return self.recent_events(
+            since=since, limit=limit, workspace_id=workspace_id, parent_session_id=parent_session_id
+        )
 
     async def broadcast(self, event: dict[str, Any]) -> None:
         self._seq += 1
@@ -229,8 +279,12 @@ def create_app(
     async def list_recent_events(
         since: int = Query(default=0, ge=0),
         limit: int = Query(default=50, ge=1, le=200),
+        workspace_id: str | None = Query(default=None),
+        parent_session_id: str | None = Query(default=None),
     ) -> dict[str, Any]:
-        latest, events = ws_manager.recent_events(since=since, limit=limit)
+        latest, events = ws_manager.recent_events(
+            since=since, limit=limit, workspace_id=workspace_id, parent_session_id=parent_session_id
+        )
         return {"latest_seq": latest, "events": events}
 
     @app.get("/api/events/wait", dependencies=[Depends(require_bearer)])
@@ -238,8 +292,16 @@ def create_app(
         since: int = Query(default=0, ge=0),
         timeout: float = Query(default=20.0, ge=0.5, le=60.0),
         limit: int = Query(default=50, ge=1, le=200),
+        workspace_id: str | None = Query(default=None),
+        parent_session_id: str | None = Query(default=None),
     ) -> dict[str, Any]:
-        latest, events = await ws_manager.wait_for_events(since=since, timeout=timeout, limit=limit)
+        latest, events = await ws_manager.wait_for_events(
+            since=since,
+            timeout=timeout,
+            limit=limit,
+            workspace_id=workspace_id,
+            parent_session_id=parent_session_id,
+        )
         return {"latest_seq": latest, "events": events}
 
     @app.post("/api/server/restart", dependencies=[Depends(require_bearer)])

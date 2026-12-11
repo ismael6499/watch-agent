@@ -61,6 +61,7 @@ class SessionInfo(BaseModel):
     source: str = "cli"
     workspace_id: str = ""
     workspace_name: str = ""
+    parent_session_id: str = ""
     model: str = ""
     mode: str = "auto"
     supports_followup: bool = True

@@ -7,40 +7,45 @@ description: Listen to WatchAgent PC Bridge sessions and live events from a prim
 
 Use this skill when the user asks you to monitor, follow, or pull updates from WatchAgent CLI sessions (started from their smartwatch or phone) into this primary IDE chat.
 
-## 1. Local Bridge Discovery & Auth
+## 1. How It Knows Which Session to Listen To
 
-WatchAgent `pc-bridge` runs on `http://127.0.0.1:8765` (or custom port in `pc-bridge/config.json`) and stores its local API token in `pc-bridge/config.json` (`api_token`).
+Match incoming WatchAgent sessions and events using three priority signals:
 
-Read the port and token dynamically in a shell command (never hardcode tokens):
+1. **Exact `session_id`**: If the user names a specific session ID, poll that session directly.
+2. **`parent_session_id` (Desktop → CLI handoff)**: In Antigravity, check `ANTIGRAVITY_CONVERSATION_ID` in the shell environment and pass `parent_session_id=$ANTIGRAVITY_CONVERSATION_ID` to `/api/events` or `/api/events/wait`. Watch replies spawned from this Desktop chat carry its ID as `parent_session_id`.
+3. **`workspace_id` (Cursor / Claude Code / Codex / Repo match)**: Pass `workspace_id=<current_workspace_abs_path>` (URL-encoded) to `/api/events`, `/api/events/wait`, or `/api/sessions` to follow only watch/phone activity inside the current repository.
 
-```bash
-# Python one-liner to inspect active sessions and latest events
-python - << 'PY'
-import json, urllib.request
+## 2. Local Bridge Discovery & Auth
+
+WatchAgent `pc-bridge` runs on `http://127.0.0.1:8765` (or custom port in `pc-bridge/config.json`) and stores its local API token in `pc-bridge/config.json` (`api_token`). Never hardcode tokens.
+
+```python
+import json, os, urllib.parse, urllib.request
 from pathlib import Path
 
-cfg = json.loads(Path("pc-bridge/config.json").read_text(encoding="utf-8"))
+cfg_path = Path("pc-bridge/config.json")
+cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
 base = f"http://127.0.0.1:{cfg['port']}"
 headers = {"Authorization": f"Bearer {cfg['api_token']}"}
 
-def get(path):
-    req = urllib.request.Request(base + path, headers=headers)
-    with urllib.request.urlopen(req, timeout=25) as r:
-        return json.loads(r.read().decode("utf-8"))
+params = {"limit": "10"}
+if conv_id := os.environ.get("ANTIGRAVITY_CONVERSATION_ID"):
+    params["parent_session_id"] = conv_id
+else:
+    params["workspace_id"] = str(Path.cwd().resolve())
 
-print("EVENTS:", json.dumps(get("/api/events?limit=10"), indent=2))
-print("SESSIONS:", json.dumps(get("/api/sessions?limit=5"), indent=2))
-PY
+qs = urllib.parse.urlencode(params)
+req = urllib.request.Request(f"{base}/api/events?{qs}", headers=headers)
+with urllib.request.urlopen(req, timeout=25) as r:
+    print(r.read().decode("utf-8"))
 ```
 
-If this workspace is not `watch-agent`, locate `config.json` under the user's `watch-agent/pc-bridge/config.json` or set `WATCHAGENT_BRIDGE_URL` and `WATCHAGENT_API_TOKEN`.
+If this workspace is not `watch-agent`, read `WATCHAGENT_CONFIG` or set `WATCHAGENT_BRIDGE_URL` and `WATCHAGENT_API_TOKEN`.
 
-## 2. Long-Polling Live Updates (`/api/events/wait`)
-
-To wait for new activity from the watch/phone without busy polling:
+## 3. Long-Polling Live Updates (`/api/events/wait`)
 
 1. Read `latest_seq` from `GET /api/events?limit=1`.
-2. Call `GET /api/events/wait?since=<latest_seq>&timeout=25`.
-3. When `session.completed`, `session.error`, or `session.created` arrives for a `session_id`, fetch the full conversation turns with:
+2. Call `GET /api/events/wait?since=<latest_seq>&timeout=25&parent_session_id=...` (or `workspace_id=...`).
+3. When `session.completed`, `session.error`, or `session.created` arrives, read the turns via:
    `GET /api/sessions/<session_id>/messages?provider_id=<provider_id>&limit=10&digest=false`
-4. Summarize what the user asked from their watch/phone and what that CLI agent changed or answered, then keep listening if the user asked for continuous monitoring.
+4. Summarize what the user asked from their watch/phone and what the CLI agent answered or modified.

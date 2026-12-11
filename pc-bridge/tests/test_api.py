@@ -185,3 +185,7 @@ def test_events_ring_buffer_captures_session_events() -> None:
     wait_resp = client.get("/api/events/wait?since=0&timeout=1&limit=10", headers=headers)
     assert wait_resp.status_code == 200
     assert len(wait_resp.json()["events"]) >= 1
+
+    filtered = client.get("/api/events?since=0&workspace_id=non-existent", headers=headers)
+    assert filtered.status_code == 200
+    assert filtered.json()["events"] == []
