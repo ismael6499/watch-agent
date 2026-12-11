@@ -284,8 +284,24 @@ app = create_app()
 
 
 def main() -> None:
+    import os
+    import sys
     import uvicorn
 
+    from watch_bridge.config import BRIDGE_DIR
+
+    if sys.stdout is None or sys.stderr is None:
+        log_path = BRIDGE_DIR / "bridge.log"
+        log_stream = open(log_path, "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = log_stream
+        if sys.stderr is None:
+            sys.stderr = log_stream
+
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
     cfg = load_config()
     uvicorn.run(
         "watch_bridge.main:app",
@@ -293,6 +309,7 @@ def main() -> None:
         port=cfg.port,
         reload=False,
         log_level="info",
+        use_colors=False,
     )
 
 
