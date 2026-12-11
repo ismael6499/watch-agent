@@ -27,6 +27,21 @@ public class WatchAgentConfigTest {
         assertEquals(60_000L, restored.getTimeoutMillis());
         assertEquals(WatchAgentConfig.VIBRATION_STRONG, restored.vibrationPattern);
         assertEquals(WatchAgentConfig.EVENTS_ALL, restored.notifyEventsMode);
+        assertEquals(1, restored.bridges.size());
+        assertEquals("Primary PC", restored.bridges.get(0).name);
+    }
+
+    @Test
+    public void multipleBridgeProfilesSwitchCleanly() {
+        WatchAgentConfig cfg = new WatchAgentConfig();
+        cfg.upsertBridge("home", "Home PC", "10.0.0.10", 8765, "tok-home");
+        cfg.upsertBridge("office", "Office PC", "100.64.0.22", 8765, "tok-office");
+        assertEquals(2, cfg.bridges.size());
+        assertEquals("http://100.64.0.22:8765", cfg.getBaseUrl());
+
+        assertTrue(cfg.selectBridge("home"));
+        assertEquals("http://10.0.0.10:8765", cfg.getBaseUrl());
+        assertEquals("tok-home", cfg.bridgeToken);
     }
 
     @Test

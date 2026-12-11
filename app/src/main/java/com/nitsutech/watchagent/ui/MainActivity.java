@@ -79,6 +79,7 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
     private EditText etCustomHarnessName;
     private EditText etCustomHarnessCmd;
     private EditText etCustomHarnessArgs;
+    private boolean updatingBridgeSpinner = false;
     private String activeChatProviderId = WatchAgentConfig.DEFAULT_PROVIDER;
 
     private TextView tvBridgeStatus;
@@ -86,10 +87,12 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
     private TextView tvLiveEvents;
     private TextView tvMuteStatus;
 
+    private EditText etBridgeName;
     private EditText etBridgeHost;
     private EditText etBridgePort;
     private EditText etBridgeToken;
     private EditText etNewPreset;
+    private Spinner spinnerBridgeProfile;
     private Spinner spinnerProvider;
     private Spinner spinnerMode;
     private Spinner spinnerTimeout;
@@ -166,11 +169,13 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         tvLiveEvents = findViewById(R.id.tvLiveEvents);
         tvMuteStatus = findViewById(R.id.tvMuteStatus);
 
+        etBridgeName = findViewById(R.id.etBridgeName);
         etBridgeHost = findViewById(R.id.etBridgeHost);
         etBridgePort = findViewById(R.id.etBridgePort);
         etBridgeToken = findViewById(R.id.etBridgeToken);
         etNewPreset = findViewById(R.id.etNewPreset);
 
+        spinnerBridgeProfile = findViewById(R.id.spinnerBridgeProfile);
         spinnerProvider = findViewById(R.id.spinnerProvider);
         spinnerMode = findViewById(R.id.spinnerMode);
         spinnerTimeout = findViewById(R.id.spinnerTimeout);
@@ -287,6 +292,31 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
 
     private void setupListeners() {
         findViewById(R.id.btnDiscoverLan).setOnClickListener(v -> discoverBridge());
+        findViewById(R.id.btnAddNewPc).setOnClickListener(v -> startNewBridgeProfile());
+        findViewById(R.id.btnDeletePc).setOnClickListener(v -> deleteCurrentBridgeProfile());
+        spinnerBridgeProfile.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (updatingBridgeSpinner || position < 0 || position >= currentConfig.bridges.size()) {
+                    return;
+                }
+                WatchAgentConfig.BridgeProfile chosen = currentConfig.bridges.get(position);
+                if (!chosen.id.equals(currentConfig.activeBridgeId)) {
+                    currentConfig.selectBridge(chosen.id);
+                    configRepo.save(currentConfig);
+                    populateBridgeFieldsOnly();
+                    executor.execute(() -> WearDataSync.syncConfigToWatchBlocking(MainActivity.this, currentConfig));
+                    if (BridgeRelayService.isRunning) {
+                        startForegroundService(new Intent(MainActivity.this, BridgeRelayService.class));
+                    }
+                    refreshHarnesses();
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+            }
+        });
         findViewById(R.id.btnTestConnection).setOnClickListener(v -> testConnection());
         findViewById(R.id.btnRefreshHarnesses).setOnClickListener(v -> refreshHarnesses());
         findViewById(R.id.btnAddCustomHarness).setOnClickListener(v -> addCustomHarness());
@@ -359,10 +389,71 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
         saveAndSync();
     }
 
-    private void populateUiFromConfig() {
+    private void startNewBridgeProfile() {
+        currentConfig.activeBridgeId = "";
+        etBridgeName.setText("");
+        etBridgeHost.setText("");
+        etBridgePort.setText(String.valueOf(WatchAgentConfig.DEFAULT_PORT));
+        etBridgeToken.setText("");
+        etBridgeName.requestFocus();
+    }
+
+    private void deleteCurrentBridgeProfile() {
+        if (currentConfig.bridges.isEmpty()) return;
+        for (int i = 0; i < currentConfig.bridges.size(); i++) {
+            if (currentConfig.bridges.get(i).id.equals(currentConfig.activeBridgeId)) {
+                currentConfig.bridges.remove(i);
+                break;
+            }
+        }
+        if (!currentConfig.bridges.isEmpty()) {
+            currentConfig.selectBridge(currentConfig.bridges.get(0).id);
+        } else {
+            currentConfig.activeBridgeId = "";
+            currentConfig.bridgeHost = "";
+            currentConfig.bridgePort = WatchAgentConfig.DEFAULT_PORT;
+            currentConfig.bridgeToken = "";
+        }
+        configRepo.save(currentConfig);
+        populateUiFromConfig();
+        executor.execute(() -> WearDataSync.syncConfigToWatchBlocking(this, currentConfig));
+        if (BridgeRelayService.isRunning) {
+            startForegroundService(new Intent(this, BridgeRelayService.class));
+        }
+    }
+
+    private void refreshBridgeSpinner() {
+        updatingBridgeSpinner = true;
+        List<String> labels = new ArrayList<>();
+        int selectedIdx = 0;
+        for (int i = 0; i < currentConfig.bridges.size(); i++) {
+            WatchAgentConfig.BridgeProfile b = currentConfig.bridges.get(i);
+            labels.add(b.name + " (" + b.host + ")");
+            if (b.id.equals(currentConfig.activeBridgeId)) {
+                selectedIdx = i;
+            }
+        }
+        if (labels.isEmpty()) {
+            labels.add(getString(R.string.hint_bridge_name));
+        }
+        spinnerBridgeProfile.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, labels));
+        if (selectedIdx < labels.size()) {
+            spinnerBridgeProfile.setSelection(selectedIdx);
+        }
+        updatingBridgeSpinner = false;
+    }
+
+    private void populateBridgeFieldsOnly() {
+        WatchAgentConfig.BridgeProfile active = currentConfig.getActiveBridge();
+        etBridgeName.setText(active != null ? active.name : "");
         etBridgeHost.setText(currentConfig.bridgeHost);
         etBridgePort.setText(String.valueOf(currentConfig.bridgePort));
         etBridgeToken.setText(currentConfig.bridgeToken);
+    }
+
+    private void populateUiFromConfig() {
+        refreshBridgeSpinner();
+        populateBridgeFieldsOnly();
         switchAiDigest.setChecked(currentConfig.aiDigestEnabled);
         switchDirectWifi.setChecked(currentConfig.directWifiEnabled);
         switchWatchNotifs.setChecked(currentConfig.watchNotificationsEnabled);
@@ -421,6 +512,7 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
     }
 
     private void readFieldsIntoConfig() {
+        String name = etBridgeName.getText().toString().trim();
         currentConfig.bridgeHost = etBridgeHost.getText().toString().trim();
         try {
             currentConfig.bridgePort = Integer.parseInt(etBridgePort.getText().toString().trim());
@@ -428,6 +520,17 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
             currentConfig.bridgePort = WatchAgentConfig.DEFAULT_PORT;
         }
         currentConfig.bridgeToken = etBridgeToken.getText().toString().trim();
+        if (!currentConfig.bridgeHost.isEmpty()) {
+            WatchAgentConfig.BridgeProfile saved = currentConfig.upsertBridge(
+                    currentConfig.activeBridgeId,
+                    name,
+                    currentConfig.bridgeHost,
+                    currentConfig.bridgePort,
+                    currentConfig.bridgeToken
+            );
+            currentConfig.activeBridgeId = saved.id;
+            refreshBridgeSpinner();
+        }
         int provIdx = Math.max(0, spinnerProvider.getSelectedItemPosition());
         if (provIdx < providerIds.size()) {
             currentConfig.defaultProvider = providerIds.get(provIdx);
@@ -465,6 +568,9 @@ public class MainActivity extends AppCompatActivity implements BridgeRelayServic
             try {
                 BridgeClient.DiscoveredBridge found = bridgeClient.discoverLan(2500);
                 runOnUiThread(() -> {
+                    if (etBridgeName.getText().toString().trim().isEmpty()) {
+                        etBridgeName.setText(found.hostname);
+                    }
                     etBridgeHost.setText(found.host);
                     etBridgePort.setText(String.valueOf(found.port));
                     updateProviderChoices(found.providers);

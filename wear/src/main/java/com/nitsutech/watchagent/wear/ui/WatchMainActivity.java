@@ -55,6 +55,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     }
 
     private enum PickerMode {
+        BRIDGES,
         PROVIDERS,
         WORKSPACES,
         PRESETS
@@ -90,6 +91,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private ScrollView screenAlerts;
 
     private TextView tvTransportBadge;
+    private Button btnBridgeChip;
     private Button btnProviderChip;
     private Button btnModeChip;
     private Button btnWorkspaceChip;
@@ -189,6 +191,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         screenAlerts = findViewById(R.id.screenAlerts);
 
         tvTransportBadge = findViewById(R.id.tvTransportBadge);
+        btnBridgeChip = findViewById(R.id.btnBridgeChip);
         btnProviderChip = findViewById(R.id.btnProviderChip);
         btnModeChip = findViewById(R.id.btnModeChip);
         btnWorkspaceChip = findViewById(R.id.btnWorkspaceChip);
@@ -297,6 +300,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
 
     private void setupListeners() {
         findViewById(R.id.btnNewPrompt).setOnClickListener(v -> openCompose(false));
+        btnBridgeChip.setOnClickListener(v -> openPicker(PickerMode.BRIDGES));
         btnProviderChip.setOnClickListener(v -> openPicker(PickerMode.PROVIDERS));
         btnWorkspaceChip.setOnClickListener(v -> openPicker(PickerMode.WORKSPACES));
         btnModeChip.setOnClickListener(v -> cycleMode());
@@ -405,6 +409,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
         updateAlertButtons();
         JSONObject patch = new JSONObject();
         try {
+            patch.put("activeBridgeId", config.activeBridgeId);
             patch.put("relayEnabled", config.relayEnabled);
             patch.put("watchNotificationsEnabled", config.watchNotificationsEnabled);
             patch.put("phoneNotificationsEnabled", config.phoneNotificationsEnabled);
@@ -459,6 +464,9 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     }
 
     private void updateHeaderChips() {
+        WatchConfigStore.BridgeProfile activeBridge = config.getActiveBridge();
+        String pcName = activeBridge != null ? activeBridge.name : getString(R.string.label_pc_default);
+        btnBridgeChip.setText(getString(R.string.label_pc_chip, pcName));
         btnProviderChip.setText(getString(R.string.label_provider_chip, selectedProviderId));
         if (selectedWorkspaceName.isEmpty()) {
             btnWorkspaceChip.setText(R.string.label_workspace_all);
@@ -657,7 +665,29 @@ public class WatchMainActivity extends AppCompatActivity implements WatchEventLi
     private void openPicker(PickerMode mode) {
         activePickerMode = mode;
         pickerContainer.removeAllViews();
-        if (mode == PickerMode.PROVIDERS) {
+        if (mode == PickerMode.BRIDGES) {
+            tvPickerTitle.setText(R.string.section_select_pc);
+            if (config.bridges.isEmpty()) {
+                addPickerButton(getString(R.string.label_pc_default), v -> {
+                    backStack.clear();
+                    showScreen(Screen.HOME, false);
+                });
+            } else {
+                for (WatchConfigStore.BridgeProfile b : config.bridges) {
+                    String mark = b.id.equals(config.activeBridgeId) ? "✓ " : "";
+                    addPickerButton(mark + b.name + " (" + b.host + ")", v -> {
+                        config.selectBridge(b.id);
+                        persistAndSyncSettings();
+                        selectedWorkspaceId = "";
+                        selectedWorkspaceName = "";
+                        updateHeaderChips();
+                        backStack.clear();
+                        showScreen(Screen.HOME, false);
+                        refreshHomeData();
+                    });
+                }
+            }
+        } else if (mode == PickerMode.PROVIDERS) {
             tvPickerTitle.setText(R.string.section_select_provider);
             for (JSONObject p : cachedProviders) {
                 String id = p.optString("id");

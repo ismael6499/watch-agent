@@ -24,5 +24,7 @@ public class WatchConfigStoreTest {
         assertEquals(10, out.notifyTimeoutSec);
         assertTrue(out.isMutedAt(1500L));
         assertFalse(out.isMutedAt(2500L));
+        assertEquals(1, out.bridges.size());
+        assertEquals("10.0.0.5", out.getActiveBridge().host);
     }
 }

@@ -73,6 +73,15 @@
             </LinearLayout>
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnBridgeChip"
+                style="@style/WearPillCard"
+                android:layout_width="match_parent"
+                android:layout_marginBottom="6dp"
+                android:text="@string/label_pc_chip"
+                android:textColor="@color/accent_cyan"
+                android:textSize="11sp" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnProviderChip"
                 style="@style/WearPillCard"
                 android:layout_width="match_parent"

@@ -8,7 +8,9 @@ import logging
 import os
 import subprocess
 import sys
+from collections import deque
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, WebSocket, WebSocketDisconnect, status
@@ -42,10 +44,13 @@ logger = logging.getLogger(__name__)
 
 
 class WebSocketManager:
-    """Broadcasts provider lifecycle events to authenticated phone/watch clients."""
+    """Broadcasts provider lifecycle events to authenticated phone/watch clients and keeps a recent buffer."""
 
-    def __init__(self) -> None:
+    def __init__(self, maxlen: int = 200) -> None:
         self._connections: list[WebSocket] = []
+        self._history: deque[dict[str, Any]] = deque(maxlen=maxlen)
+        self._seq: int = 0
+        self._event_notify = asyncio.Condition()
 
     async def connect(self, websocket: WebSocket) -> None:
         await websocket.accept()
@@ -55,11 +60,41 @@ class WebSocketManager:
         if websocket in self._connections:
             self._connections.remove(websocket)
 
+    def recent_events(self, since: int = 0, limit: int = 50) -> tuple[int, list[dict[str, Any]]]:
+        items = [ev for ev in self._history if int(ev.get("seq", 0)) > since]
+        if limit > 0 and len(items) > limit:
+            items = items[-limit:]
+        return self._seq, items
+
+    async def wait_for_events(self, since: int = 0, timeout: float = 20.0, limit: int = 50) -> tuple[int, list[dict[str, Any]]]:
+        latest, items = self.recent_events(since=since, limit=limit)
+        if items:
+            return latest, items
+        async with self._event_notify:
+            try:
+                await asyncio.wait_for(
+                    self._event_notify.wait_for(lambda: self._seq > since),
+                    timeout=max(0.5, min(timeout, 60.0)),
+                )
+            except asyncio.TimeoutError:
+                pass
+        return self.recent_events(since=since, limit=limit)
+
     async def broadcast(self, event: dict[str, Any]) -> None:
+        self._seq += 1
+        enriched = {
+            "seq": self._seq,
+            "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            **event,
+        }
+        self._history.append(enriched)
+        async with self._event_notify:
+            self._event_notify.notify_all()
+
         stale: list[WebSocket] = []
         for ws in list(self._connections):
             try:
-                await ws.send_json(event)
+                await ws.send_json(enriched)
             except Exception:
                 stale.append(ws)
         for ws in stale:
@@ -189,6 +224,23 @@ def create_app(
         os._exit(0)
 
     app.state.schedule_restart = lambda: asyncio.create_task(_delayed_restart())
+
+    @app.get("/api/events", dependencies=[Depends(require_bearer)])
+    async def list_recent_events(
+        since: int = Query(default=0, ge=0),
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> dict[str, Any]:
+        latest, events = ws_manager.recent_events(since=since, limit=limit)
+        return {"latest_seq": latest, "events": events}
+
+    @app.get("/api/events/wait", dependencies=[Depends(require_bearer)])
+    async def wait_events(
+        since: int = Query(default=0, ge=0),
+        timeout: float = Query(default=20.0, ge=0.5, le=60.0),
+        limit: int = Query(default=50, ge=1, le=200),
+    ) -> dict[str, Any]:
+        latest, events = await ws_manager.wait_for_events(since=since, timeout=timeout, limit=limit)
+        return {"latest_seq": latest, "events": events}
 
     @app.post("/api/server/restart", dependencies=[Depends(require_bearer)])
     async def restart_server() -> dict[str, Any]:

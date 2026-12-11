@@ -19,6 +19,9 @@
     <string name="btn_send">Enviar</string>
     <string name="btn_back">Atrás</string>
 
+    <string name="label_pc_chip">PC: %1$s</string>
+    <string name="label_pc_default">Sin definir</string>
+    <string name="section_select_pc">Elegir PC</string>
     <string name="label_provider_chip">Harness: %1$s</string>
     <string name="label_workspace_all">Proy: Todos</string>
     <string name="label_workspace_chip">Proy: %1$s</string>

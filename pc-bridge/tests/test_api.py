@@ -169,3 +169,19 @@ def test_custom_provider_create_toggle_and_delete(tmp_path) -> None:
 
     deleted = client.delete("/api/providers/custom/my-agent", headers=headers)
     assert deleted.status_code == 200
+
+
+def test_events_ring_buffer_captures_session_events() -> None:
+    client, headers = _build_client()
+    created = client.post("/api/sessions", headers=headers, json={"prompt": "Watch event test"})
+    assert created.status_code == 200
+
+    ev_resp = client.get("/api/events?since=0&limit=10", headers=headers)
+    assert ev_resp.status_code == 200
+    payload = ev_resp.json()
+    assert payload["latest_seq"] >= 1
+    assert any(e["type"] == "session.created" for e in payload["events"])
+
+    wait_resp = client.get("/api/events/wait?since=0&timeout=1&limit=10", headers=headers)
+    assert wait_resp.status_code == 200
+    assert len(wait_resp.json()["events"]) >= 1

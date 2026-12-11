@@ -45,7 +45,11 @@
     <string name="status_watch_none">No se detectó reloj</string>
 
     <string name="section_bridge_config">Configuración de PC Bridge</string>
-    <string name="hint_bridge_host">Host / IP LAN de la PC</string>
+    <string name="label_active_pc">Computadoras guardadas</string>
+    <string name="hint_bridge_name">Nombre de PC (ej. PC Casa)</string>
+    <string name="btn_add_pc">+ Nueva PC</string>
+    <string name="btn_delete_pc">Borrar PC</string>
+    <string name="hint_bridge_host">Host / IP LAN o Tailscale</string>
     <string name="hint_bridge_port">Puerto (por defecto 8765)</string>
     <string name="hint_bridge_token">API Bearer Token</string>
     <string name="label_provider">Proveedor Harness por defecto</string>

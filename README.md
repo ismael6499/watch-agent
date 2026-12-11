@@ -16,10 +16,11 @@ WatchAgent is split into three decoupled modules:
      - **CLI Harnesses (`codex`, `cursor`, `grok`, and Custom CLIs):** Pre-configured adapters for Codex CLI (`codex`), Cursor Agent (`cursor-agent` / `agent`), and Grok Build (`grok`), plus runtime creation and toggling via `/api/providers/custom` and `/api/providers/{id}/toggle`.
    - **Optional AI Digest (`ai_digest.py` with LangGraph):**
      - A compiled `StateGraph` (`classify_and_clean -> llm_digest | deterministic_digest`) that condenses long code-heavy replies into watch-sized summaries and 1-tap quick-reply chips (using `GEMINI_API_KEY` when enabled, or falling back deterministically with zero API calls).
-   - **Security & LAN Discovery:** Bearer token authentication via git-ignored `config.json`, UDP LAN discovery on port `47620`, and silent Windows background launcher (`run_silent.vbs`).
+   - **Security, Multi-PC & Live Event Stream:** Bearer token authentication via git-ignored `config.json`, UDP LAN discovery on port `47620`, `/api/events` + `/api/events/wait` long-polling for IDE listener skills, `POST /api/server/restart`, and silent Windows background launcher (`run_silent.vbs`).
 
 2. **`app/` (Android Phone Companion & Relay · Java 17 · `com.nitsutech.watchagent`)**
    - Bridges **Wear OS Wearable Data Layer** (`MessageClient` + `DataClient`) ↔ **PC Bridge** (`OkHttp` REST + persistent foreground `WebSocket`).
+   - **Multi-PC Profiles:** Save and switch between multiple computers (home LAN, office LAN, Tailscale/VPN) with independent hosts, ports, and API tokens, synced automatically to the watch.
    - Full mobile **Chats** tab to browse all desktop & CLI sessions, read responses, send new prompts or follow-ups, and cancel active runs right from your phone.
    - One-tap UDP LAN discovery, provider/mode defaults, quick-prompt preset editor, and synced notification/vibration preferences (temporary mute timers, display duration, vibration patterns, event filters).
 
@@ -46,6 +47,10 @@ On first run, `pc-bridge/config.json` (git-ignored) is created automatically wit
 - Optional LLM Watch Digest: set `GEMINI_API_KEY` in your environment or `gemini_api_key` in `pc-bridge/config.json`.
 - Silent Windows background start: double-click `pc-bridge/run_silent.vbs`.
 - Remote self-restart: `POST http://127.0.0.1:8765/api/server/restart` with `Authorization: Bearer <token>`.
+- Install IDE listener skill (`watchagent-listen` for Antigravity, Cursor, Claude Code, Codex):
+  ```powershell
+  python scripts/install_skills.py
+  ```
 
 ### 2. Android & Wear OS Apps (`:app` and `:wear`)
 

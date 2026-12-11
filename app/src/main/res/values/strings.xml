@@ -45,7 +45,11 @@
     <string name="status_watch_none">No watch node detected</string>
 
     <string name="section_bridge_config">PC Bridge Configuration</string>
-    <string name="hint_bridge_host">PC Host / LAN IP</string>
+    <string name="label_active_pc">Saved PCs</string>
+    <string name="hint_bridge_name">PC Name (e.g. Home PC)</string>
+    <string name="btn_add_pc">+ New PC</string>
+    <string name="btn_delete_pc">Delete PC</string>
+    <string name="hint_bridge_host">PC Host / LAN or Tailscale IP</string>
     <string name="hint_bridge_port">Port (default 8765)</string>
     <string name="hint_bridge_token">API Bearer Token</string>
     <string name="label_provider">Default Harness Provider</string>

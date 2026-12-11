@@ -25,7 +25,48 @@ public class WatchConfigStore {
     public static final String EVENTS_FINISH_ERROR = "finish_error";
     public static final String EVENTS_ALL = "all";
 
+    public static class BridgeProfile {
+        public String id;
+        public String name;
+        public String host;
+        public int port;
+        public String token;
+
+        public BridgeProfile(String id, String name, String host, int port, String token) {
+            this.id = id;
+            this.name = name;
+            this.host = host;
+            this.port = port;
+            this.token = token;
+        }
+
+        public JSONObject toJson() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("id", id);
+                o.put("name", name);
+                o.put("host", host);
+                o.put("port", port);
+                o.put("token", token);
+            } catch (JSONException ignored) {
+            }
+            return o;
+        }
+
+        public static BridgeProfile fromJson(JSONObject o) {
+            return new BridgeProfile(
+                    o.optString("id", "default"),
+                    o.optString("name", "PC"),
+                    o.optString("host", ""),
+                    o.optInt("port", 8765),
+                    o.optString("token", "")
+            );
+        }
+    }
+
     public static class Config {
+        public List<BridgeProfile> bridges = new ArrayList<>();
+        public String activeBridgeId = "";
         public String bridgeHost = "";
         public int bridgePort = 8765;
         public String bridgeToken = "";
@@ -50,6 +91,28 @@ public class WatchConfigStore {
         public String vibrationPattern = VIB_DOUBLE;
         public String notifyEventsMode = EVENTS_FINISH_ERROR;
 
+        public BridgeProfile getActiveBridge() {
+            for (BridgeProfile b : bridges) {
+                if (b.id.equals(activeBridgeId)) {
+                    return b;
+                }
+            }
+            return bridges.isEmpty() ? null : bridges.get(0);
+        }
+
+        public boolean selectBridge(String id) {
+            for (BridgeProfile b : bridges) {
+                if (b.id.equals(id)) {
+                    activeBridgeId = b.id;
+                    bridgeHost = b.host;
+                    bridgePort = b.port;
+                    bridgeToken = b.token;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         public String getBaseUrl() {
             String host = bridgeHost == null ? "" : bridgeHost.trim();
             if (host.isEmpty()) {
@@ -71,6 +134,12 @@ public class WatchConfigStore {
         public JSONObject toJson() {
             JSONObject obj = new JSONObject();
             try {
+                obj.put("activeBridgeId", activeBridgeId);
+                JSONArray bridgesArr = new JSONArray();
+                for (BridgeProfile b : bridges) {
+                    bridgesArr.put(b.toJson());
+                }
+                obj.put("bridges", bridgesArr);
                 obj.put("bridgeHost", bridgeHost);
                 obj.put("bridgePort", bridgePort);
                 obj.put("bridgeToken", bridgeToken);
@@ -101,9 +170,25 @@ public class WatchConfigStore {
             if (obj == null) {
                 return c;
             }
+            c.activeBridgeId = obj.optString("activeBridgeId", "");
+            JSONArray bridgesArr = obj.optJSONArray("bridges");
+            if (bridgesArr != null) {
+                for (int i = 0; i < bridgesArr.length(); i++) {
+                    JSONObject bo = bridgesArr.optJSONObject(i);
+                    if (bo != null) {
+                        c.bridges.add(BridgeProfile.fromJson(bo));
+                    }
+                }
+            }
             c.bridgeHost = obj.optString("bridgeHost", "");
             c.bridgePort = obj.optInt("bridgePort", 8765);
             c.bridgeToken = obj.optString("bridgeToken", "");
+            if (c.bridges.isEmpty() && !c.bridgeHost.trim().isEmpty()) {
+                c.bridges.add(new BridgeProfile("default", "PC", c.bridgeHost, c.bridgePort, c.bridgeToken));
+                c.activeBridgeId = "default";
+            } else if (!c.bridges.isEmpty() && !c.selectBridge(c.activeBridgeId)) {
+                c.selectBridge(c.bridges.get(0).id);
+            }
             c.defaultProvider = obj.optString("defaultProvider", "antigravity");
             c.defaultMode = obj.optString("defaultMode", "auto");
             c.aiDigestEnabled = obj.optBoolean("aiDigestEnabled", true);

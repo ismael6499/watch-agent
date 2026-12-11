@@ -128,6 +128,12 @@ public class WearRpcListenerService extends WearableListenerService {
         if (patch.has("directWifiEnabled")) {
             cfg.directWifiEnabled = patch.optBoolean("directWifiEnabled", cfg.directWifiEnabled);
         }
+        if (patch.has("activeBridgeId")) {
+            cfg.selectBridge(patch.optString("activeBridgeId", cfg.activeBridgeId));
+            if (BridgeRelayService.isRunning) {
+                startForegroundService(new Intent(this, BridgeRelayService.class));
+            }
+        }
         if (patch.has("relayEnabled")) {
             cfg.relayEnabled = patch.optBoolean("relayEnabled", cfg.relayEnabled);
         }

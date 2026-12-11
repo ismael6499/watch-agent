@@ -23,6 +23,47 @@ public class WatchAgentConfig {
     public static final String EVENTS_FINISH_ERROR = "finish_error";
     public static final String EVENTS_ALL = "all";
 
+    public static class BridgeProfile {
+        public String id;
+        public String name;
+        public String host;
+        public int port;
+        public String token;
+
+        public BridgeProfile(String id, String name, String host, int port, String token) {
+            this.id = id;
+            this.name = name;
+            this.host = host;
+            this.port = port;
+            this.token = token;
+        }
+
+        public JSONObject toJson() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("id", id);
+                o.put("name", name);
+                o.put("host", host);
+                o.put("port", port);
+                o.put("token", token);
+            } catch (JSONException ignored) {
+            }
+            return o;
+        }
+
+        public static BridgeProfile fromJson(JSONObject o) {
+            return new BridgeProfile(
+                    o.optString("id", java.util.UUID.randomUUID().toString()),
+                    o.optString("name", "PC"),
+                    o.optString("host", ""),
+                    o.optInt("port", DEFAULT_PORT),
+                    o.optString("token", "")
+            );
+        }
+    }
+
+    public List<BridgeProfile> bridges = new ArrayList<>();
+    public String activeBridgeId = "";
     public String bridgeHost = "";
     public int bridgePort = DEFAULT_PORT;
     public String bridgeToken = "";
@@ -50,6 +91,52 @@ public class WatchAgentConfig {
                 "Explain recent file changes",
                 "Check git status"
         ));
+    }
+
+    public BridgeProfile getActiveBridge() {
+        for (BridgeProfile b : bridges) {
+            if (b.id.equals(activeBridgeId)) {
+                return b;
+            }
+        }
+        return bridges.isEmpty() ? null : bridges.get(0);
+    }
+
+    public boolean selectBridge(String id) {
+        for (BridgeProfile b : bridges) {
+            if (b.id.equals(id)) {
+                activeBridgeId = b.id;
+                bridgeHost = b.host;
+                bridgePort = b.port;
+                bridgeToken = b.token;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public BridgeProfile upsertBridge(String id, String name, String host, int port, String token) {
+        String cleanName = (name == null || name.trim().isEmpty()) ? host : name.trim();
+        for (BridgeProfile b : bridges) {
+            if (b.id.equals(id)) {
+                b.name = cleanName;
+                b.host = host;
+                b.port = port;
+                b.token = token;
+                selectBridge(b.id);
+                return b;
+            }
+        }
+        BridgeProfile created = new BridgeProfile(
+                (id == null || id.isEmpty()) ? java.util.UUID.randomUUID().toString() : id,
+                cleanName,
+                host,
+                port,
+                token
+        );
+        bridges.add(created);
+        selectBridge(created.id);
+        return created;
     }
 
     public String getBaseUrl() {
@@ -88,6 +175,12 @@ public class WatchAgentConfig {
     public JSONObject toJson() {
         JSONObject obj = new JSONObject();
         try {
+            obj.put("activeBridgeId", activeBridgeId);
+            JSONArray bridgesArr = new JSONArray();
+            for (BridgeProfile b : bridges) {
+                bridgesArr.put(b.toJson());
+            }
+            obj.put("bridges", bridgesArr);
             obj.put("bridgeHost", bridgeHost);
             obj.put("bridgePort", bridgePort);
             obj.put("bridgeToken", bridgeToken);
@@ -118,9 +211,26 @@ public class WatchAgentConfig {
         if (obj == null) {
             return cfg;
         }
+        cfg.activeBridgeId = obj.optString("activeBridgeId", "");
+        JSONArray bridgesArr = obj.optJSONArray("bridges");
+        if (bridgesArr != null) {
+            for (int i = 0; i < bridgesArr.length(); i++) {
+                JSONObject bo = bridgesArr.optJSONObject(i);
+                if (bo != null) {
+                    cfg.bridges.add(BridgeProfile.fromJson(bo));
+                }
+            }
+        }
         cfg.bridgeHost = obj.optString("bridgeHost", "");
         cfg.bridgePort = obj.optInt("bridgePort", DEFAULT_PORT);
         cfg.bridgeToken = obj.optString("bridgeToken", "");
+        if (cfg.bridges.isEmpty() && !cfg.bridgeHost.trim().isEmpty()) {
+            cfg.upsertBridge("default", "Primary PC", cfg.bridgeHost, cfg.bridgePort, cfg.bridgeToken);
+        } else if (!cfg.bridges.isEmpty()) {
+            if (!cfg.selectBridge(cfg.activeBridgeId)) {
+                cfg.selectBridge(cfg.bridges.get(0).id);
+            }
+        }
         cfg.defaultProvider = obj.optString("defaultProvider", DEFAULT_PROVIDER);
         cfg.defaultMode = obj.optString("defaultMode", DEFAULT_MODE);
         cfg.aiDigestEnabled = obj.optBoolean("aiDigestEnabled", true);
